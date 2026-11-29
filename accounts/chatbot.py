@@ -10,7 +10,7 @@ def normalize_text(text):
     if not text:
         return ""
     text = text.lower().strip()
-    text = re.sub(r'[^\w\s/]', ' ', text)
+    text = re.sub(r"[^\w\s/]", " ", text)
     return text
 
 
@@ -19,10 +19,10 @@ def find_matching_room_type(user_text, room_types):
     for rt in room_types:
         name_lower = rt.name.lower()
         code_lower = rt.code.lower()
-        
+
         if name_lower in norm or code_lower in norm:
             return rt
-        
+
         if "delux" in norm and ("delux" in name_lower or "deluxe" in name_lower):
             return rt
         if "couple" in norm and "couple" in name_lower:
@@ -31,7 +31,7 @@ def find_matching_room_type(user_text, room_types):
             return rt
         if ("thường" in norm or "standard" in norm) and "thường" in name_lower:
             return rt
-            
+
     return None
 
 
@@ -40,9 +40,18 @@ def parse_intent(text):
 
     # 1. Yêu cầu gặp nhân viên trực tiếp
     handoff_keywords = [
-        "nhân viên", "tư vấn", "gặp người", "người thật", "chuyển nhân viên",
-        "trực tiếp", "hỗ trợ trực tiếp", "con người", "gặp tư vấn", "gặp lễ tân",
-        "lễ tân", "gặp nhân viên tư vấn"
+        "nhân viên",
+        "tư vấn",
+        "gặp người",
+        "người thật",
+        "chuyển nhân viên",
+        "trực tiếp",
+        "hỗ trợ trực tiếp",
+        "con người",
+        "gặp tư vấn",
+        "gặp lễ tân",
+        "lễ tân",
+        "gặp nhân viên tư vấn",
     ]
     if any(k in norm for k in handoff_keywords):
         return "handoff_staff"
@@ -55,7 +64,15 @@ def parse_intent(text):
             return faq.category.lower()
 
     # Fallback cho chào hỏi
-    greeting_keywords = ["chào", "hi", "hello", "xin chào", "lumina ơi", "bạn là ai", "alo"]
+    greeting_keywords = [
+        "chào",
+        "hi",
+        "hello",
+        "xin chào",
+        "lumina ơi",
+        "bạn là ai",
+        "alo",
+    ]
     if any(k in norm for k in greeting_keywords) and len(norm.split()) <= 4:
         return "greeting"
 
@@ -71,7 +88,7 @@ def generate_bot_response(room, user_text):
     # TH1: Chuyển sang Nhân viên tư vấn
     if intent == "handoff_staff":
         room.mode = ChatRoom.Mode.STAFF
-        room.save(update_fields=['mode', 'updated_at'])
+        room.save(update_fields=["mode", "updated_at"])
         reply = (
             "Dạ, Lumina đã chuyển cuộc trò chuyện đến nhân viên tư vấn. "
             "Quý khách vui lòng chờ một lát. Nếu cần gấp, vui lòng gọi "
@@ -79,13 +96,13 @@ def generate_bot_response(room, user_text):
         )
         return reply, True
 
-    room_types = RoomType.objects.filter(is_active=True, listing_status=RoomType.ListingStatus.PUBLISHED).prefetch_related('amenities', 'prices')
+    room_types = RoomType.objects.filter(
+        is_active=True, listing_status=RoomType.ListingStatus.PUBLISHED
+    ).prefetch_related("amenities", "prices")
 
     # TH2: Kiểm tra phòng trống (Truy vấn CSDL Room thời gian thực)
     if intent == "availability":
-        date_match = re.search(
-            r"(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?", user_text
-        )
+        date_match = re.search(r"(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?", user_text)
         requested_date = date.today()
         if date_match:
             try:
@@ -106,18 +123,26 @@ def generate_bot_response(room, user_text):
         )
         if has_requested_date:
             overlap = Booking.objects.filter(
-                Q(room=OuterRef("pk"))
-                | Q(room_assignments__room=OuterRef("pk")),
+                Q(room=OuterRef("pk")) | Q(room_assignments__room=OuterRef("pk")),
                 check_in__lt=checkout_date,
                 check_out__gt=requested_date,
-            ).exclude(status=Booking.Status.CANCELLED)
-            available_rooms = available_rooms.filter(
+            ).exclude(
                 status__in=(
-                    Room.Status.AVAILABLE,
-                    Room.Status.DEPOSIT,
-                    Room.Status.BOOKED,
+                    Booking.Status.CANCELLED,
+                    Booking.Status.CHECKED_OUT,
                 )
-            ).annotate(has_overlap=Exists(overlap)).filter(has_overlap=False)
+            )
+            available_rooms = (
+                available_rooms.filter(
+                    status__in=(
+                        Room.Status.AVAILABLE,
+                        Room.Status.DEPOSIT,
+                        Room.Status.BOOKED,
+                    )
+                )
+                .annotate(has_overlap=Exists(overlap))
+                .filter(has_overlap=False)
+            )
         else:
             available_rooms = available_rooms.filter(status=Room.Status.AVAILABLE)
         available_rooms = available_rooms.select_related("room_type")
@@ -128,20 +153,26 @@ def generate_bot_response(room, user_text):
             for r in available_rooms:
                 tname = r.room_type.name
                 type_counts[tname] = type_counts.get(tname, 0) + 1
-            
+
             lines = [
                 f"✨ **Bảng tình trạng phòng trống tại Lumina ({date_str_info}):**\n",
                 "| Hạng phòng | Sức chứa | Giá / Đêm | Số phòng còn trống | Tình trạng |",
-                "| :--- | :--- | :--- | :--- | :--- |"
+                "| :--- | :--- | :--- | :--- | :--- |",
             ]
             for rt in room_types:
                 c = type_counts.get(rt.name, 0)
                 if c > 0:
                     price_obj = rt.prices.filter(is_active=True).first()
-                    price_val = f"{price_obj.price:,.0f} VNĐ" if price_obj else "450.000 VNĐ"
-                    lines.append(f"| {rt.name} | {rt.max_guests} khách | {price_val} | **{c} phòng** | Sẵn sàng đón khách |")
-            
-            lines.append(f"\n👉 Tổng cộng đang có **{count} phòng trống sẵn sàng**. Quý khách có thể bấm **Đặt phòng ngay** để giữ phòng ạ!")
+                    price_val = (
+                        f"{price_obj.price:,.0f} VNĐ" if price_obj else "450.000 VNĐ"
+                    )
+                    lines.append(
+                        f"| {rt.name} | {rt.max_guests} khách | {price_val} | **{c} phòng** | Sẵn sàng đón khách |"
+                    )
+
+            lines.append(
+                f"\n👉 Tổng cộng đang có **{count} phòng trống sẵn sàng**. Quý khách có thể bấm **Đặt phòng ngay** để giữ phòng ạ!"
+            )
             reply = "\n".join(lines)
         else:
             reply = f"Dạ hiện tại các phòng vào{date_str_info} đang kín lịch. Quý khách vui lòng chọn ngày khác hoặc bấm **[👨‍💼 Gặp nhân viên tư vấn]** để Lễ tân hỗ trợ ạ!"
@@ -152,20 +183,28 @@ def generate_bot_response(room, user_text):
         lines = [
             "💰 **Bảng giá Niêm yết các Hạng phòng tại Khách sạn Lumina:**\n",
             "| Hạng phòng | Sức chứa | Giá / Đêm | Ghi chú |",
-            "| :--- | :--- | :--- | :--- |"
+            "| :--- | :--- | :--- | :--- |",
         ]
         for rt in room_types:
             price_obj = rt.prices.filter(is_active=True).first()
             price_val = f"{price_obj.price:,.0f} VNĐ" if price_obj else "Liên hệ Lễ tân"
-            lines.append(f"| {rt.name} | {rt.max_guests} khách | {price_val} | Đã gồm ăn sáng |")
-        
-        lines.append("\n✨ *Giá phòng đã bao gồm ăn sáng buffet, internet tốc độ cao & nước uống miễn phí.*")
-        lines.append("👉 Quý khách chọn hạng phòng và bấm **Đặt phòng** để nhận ưu đãi!")
+            lines.append(
+                f"| {rt.name} | {rt.max_guests} khách | {price_val} | Đã gồm ăn sáng |"
+            )
+
+        lines.append(
+            "\n✨ *Giá phòng đã bao gồm ăn sáng buffet, internet tốc độ cao & nước uống miễn phí.*"
+        )
+        lines.append(
+            "👉 Quý khách chọn hạng phòng và bấm **Đặt phòng** để nhận ưu đãi!"
+        )
         reply = "\n".join(lines)
         return reply, False
 
     # TH4: Kiểm tra truy vấn từ bảng ChatbotFAQ trong CSDL
-    faq_match = ChatbotFAQ.objects.filter(category__iexact=intent, is_active=True).first()
+    faq_match = ChatbotFAQ.objects.filter(
+        category__iexact=intent, is_active=True
+    ).first()
     if faq_match:
         return faq_match.answer, False
 

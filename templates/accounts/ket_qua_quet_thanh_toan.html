@@ -1,18 +1,86 @@
-{% extends "accounts/nen_khach_hang.html" %} {% load tien_te %}
-{% block customer_title %}Kết quả thanh toán{% endblock %}
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+{% block customer_title %}Xác nhận thanh toán{% endblock %}
 {% block customer_content %}
-<section class="booking-panel" style="max-width:620px;margin:auto;text-align:center">
+<style>
+  .payment-result{max-width:1040px;margin:0 auto}
+  .payment-result-success{padding:24px;text-align:center;border:1px solid #b8d8ca;border-radius:18px;background:#e4f0eb;color:#145f56}
+  .payment-result-success h1{margin:0 0 8px;font:normal 32px Georgia,serif}
+  .payment-result-success p{margin:0}
+  .payment-bill{margin-top:24px;padding:34px;border:1px solid #e2ebe7;border-radius:20px;background:#fff;box-shadow:0 15px 45px rgba(22,61,56,.09)}
+  .payment-bill-kicker{color:#0b766b;font-size:11px;font-weight:800;letter-spacing:2px}
+  .payment-bill h2{margin:8px 0 24px;color:#203b36;font:normal 28px Georgia,serif}
+  .payment-bill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:#e2ebe7;border:1px solid #e2ebe7;border-radius:12px;overflow:hidden}
+  .payment-bill-item{padding:16px;background:#fff}.payment-bill-item small{display:block;margin-bottom:6px;color:#71857f;font-size:11px}.payment-bill-item strong{color:#203b36}
+  .payment-bill-total{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:22px;padding:18px;border-radius:12px;background:#edf8f2;color:#0b766b}
+  .payment-bill-total strong{font-size:25px}
+  .payment-result-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+  @media(max-width:600px){.payment-bill{padding:22px}.payment-bill-grid{grid-template-columns:1fr}}
+</style>
+
+<section class="payment-result">
   {% if error %}
-  <h1>Thanh toán không hợp lệ</h1>
-  <p class="customer-subtitle">{{ error }}</p>
+    <div class="payment-result-success" style="background:#fff5f3;border-color:#e7c8c0;color:#914b3e">
+      <h1>Thanh toán không hợp lệ</h1>
+      <p>{{ error }}</p>
+    </div>
   {% else %}
-  <div style="padding:20px;background:#e4f0eb;border:1px solid #b8d8ca;color:#145f56">
-    <h1 style="margin:0 0 8px">Đã thanh toán</h1>
-    <p style="margin:0">Booking {{ booking.booking_code }} đã được xác nhận.</p>
-  </div>
-  <p class="customer-subtitle" style="margin-top:20px">Mã booking: <b>{{ booking.booking_code }}</b></p>
-  <p class="customer-subtitle">Số tiền mô phỏng: <b>{{ booking.total_price|vnd }}</b></p>
-  <p class="customer-subtitle">Bạn có thể quay lại màn hình thanh toán để xem QR check-in.</p>
+    <div class="payment-result-success">
+      {% if payment_pending %}
+        <h1>Đã nhận diện booking</h1>
+        <p>Vui lòng đăng nhập, tải ảnh bill và chờ nhân viên xác nhận thanh toán.</p>
+      {% else %}
+        <h1>Thanh toán thành công</h1>
+        <p>{{ booking.booking_code }} đã được ghi nhận và xác nhận tự động.</p>
+      {% endif %}
+    </div>
+
+    <section class="payment-bill">
+      <p class="payment-bill-kicker">BOOKING CONFIRMATION</p>
+      <h2>{% if is_villa %}Phiếu xác nhận đặt Villa{% else %}Phiếu xác nhận đặt phòng{% endif %}</h2>
+
+      <div class="payment-bill-grid">
+        <div class="payment-bill-item"><small>Mã booking</small><strong>{{ booking.booking_code }}</strong></div>
+        {% if is_villa %}
+          <div class="payment-bill-item"><small>Villa</small><strong>{{ booking.villa.name }}</strong></div>
+          <div class="payment-bill-item"><small>Ngày nhận Villa</small><strong>{{ booking.check_in|date:"d/m/Y" }}</strong></div>
+          <div class="payment-bill-item"><small>Ngày trả Villa</small><strong>{{ booking.check_out|date:"d/m/Y" }}</strong></div>
+          <div class="payment-bill-item"><small>Số đêm</small><strong>{{ nights }} đêm</strong></div>
+          <div class="payment-bill-item"><small>Số khách</small><strong>{{ booking.guest_count }} khách</strong></div>
+          <div class="payment-bill-item"><small>Phòng đôi</small><strong>{{ booking.double_room_count }} phòng</strong></div>
+          <div class="payment-bill-item"><small>Phòng đơn</small><strong>{{ booking.single_room_count }} phòng</strong></div>
+        {% else %}
+          <div class="payment-bill-item"><small>Loại phòng</small><strong>{{ booking.room_type }}</strong></div>
+          <div class="payment-bill-item"><small>Ngày nhận phòng</small><strong>{{ booking.check_in|date:"d/m/Y" }} - {{ booking.check_in_time|time:"H:i" }}</strong></div>
+          <div class="payment-bill-item"><small>Ngày trả phòng</small><strong>{{ booking.check_out|date:"d/m/Y" }} - {{ booking.check_out_time|time:"H:i" }}</strong></div>
+          <div class="payment-bill-item"><small>Số khách</small><strong>{{ booking.guest_count }} khách</strong></div>
+          <div class="payment-bill-item"><small>Số lượng phòng</small><strong>{{ booking.room_quantity }} phòng</strong></div>
+        {% endif %}
+        <div class="payment-bill-item">
+          <small>Trạng thái</small>
+          <strong>
+            {% if payment_pending %}Chờ gửi bill và xác nhận{% else %}Đã thanh toán · Đã xác nhận{% endif %}
+          </strong>
+        </div>
+      </div>
+
+      <div class="payment-bill-total">
+        <span>Tổng thanh toán</span>
+        <strong>{{ booking.total_price|vnd }}</strong>
+      </div>
+
+      <div class="payment-result-actions">
+        {% if is_villa %}
+          <a class="customer-button primary" href="{% url 'villa-invoice' booking.pk %}">Tải hóa đơn PDF</a>
+          <a class="customer-button secondary" href="{% url 'villa-booking-detail' booking.pk %}">Xem chi tiết booking</a>
+        {% else %}
+          {% if payment_pending %}
+            <a class="customer-button primary" href="{% url 'booking-payment' booking.pk %}">Tải bill thanh toán</a>
+          {% endif %}
+          <a class="customer-button secondary" href="{% url 'customer-booking-detail' booking.pk %}">Xem chi tiết booking</a>
+        {% endif %}
+      </div>
+    </section>
   {% endif %}
 </section>
 {% endblock %}

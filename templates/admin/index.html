@@ -1,0 +1,258 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}
+Tổng quan | Lumina Hotel
+{% endblock %}
+
+{% block content_title %}{% endblock %}
+
+{% block breadcrumbs %}
+  <div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Trang chủ</a>
+    <span>/</span> Tổng quan vận hành
+  </div>
+{% endblock %}
+
+{% block content %}
+
+  {% url 'admin:accounts_booking_changelist' as booking_admin_url %}
+  {% url 'admin:admin_panel_room_changelist' as room_admin_url %}
+  {% url 'admin:admin_panel_roomtype_changelist' as roomtype_admin_url %}
+  {% url 'admin:accounts_user_changelist' as user_admin_url %}
+
+  <div class="lumina-dashboard">
+
+    <!-- TRANG CHÀO MỪNG -->
+
+    <section class="lumina-welcome">
+
+      <div>
+        <p class="lumina-eyebrow">
+          LUMINA HOTEL / CONTROL CENTER
+        </p>
+
+        <h1>Trung tâm vận hành</h1>
+
+        <p class="lumina-intro">
+          Quản lý phòng, đặt phòng, khách hàng và dịch vụ
+          trong một không gian thống nhất.
+        </p>
+      </div>
+
+      <div class="lumina-welcome-mark">
+        L
+      </div>
+
+    </section>
+
+
+    <!-- LỐI TẮT QUẢN TRỊ -->
+
+    <section
+      class="lumina-quick-links"
+      aria-label="Lối tắt quản trị"
+    >
+
+      <!-- ĐƠN ĐẶT PHÒNG -->
+
+      {% if booking_admin_url %}
+
+        <a href="{{ booking_admin_url }}">
+
+          <span class="quick-icon">▤</span>
+
+          <span>
+            <b>Đơn đặt phòng</b>
+            <small>Xem và xử lý booking</small>
+          </span>
+
+          <strong>→</strong>
+
+        </a>
+
+      {% endif %}
+
+
+      <!-- PHÒNG KHÁCH SẠN -->
+
+      {% if room_admin_url %}
+
+        <a href="{{ room_admin_url }}">
+
+          <span class="quick-icon">▣</span>
+
+          <span>
+            <b>Phòng khách sạn</b>
+            <small>Theo dõi trạng thái phòng</small>
+          </span>
+
+          <strong>→</strong>
+
+        </a>
+
+      {% endif %}
+
+
+      <!-- HẠNG PHÒNG -->
+
+      {% if roomtype_admin_url %}
+
+        <a href="{{ roomtype_admin_url }}">
+
+          <span class="quick-icon">◇</span>
+
+          <span>
+            <b>Hạng phòng</b>
+            <small>Cập nhật sản phẩm lưu trú</small>
+          </span>
+
+          <strong>→</strong>
+
+        </a>
+
+      {% endif %}
+
+
+      <!-- KHÁCH HÀNG VÀ NHÂN VIÊN -->
+
+      {% if user_admin_url %}
+
+        <a href="{{ user_admin_url }}">
+
+          <span class="quick-icon">♙</span>
+
+          <span>
+            <b>Khách hàng & nhân viên</b>
+            <small>Quản lý tài khoản</small>
+          </span>
+
+          <strong>→</strong>
+
+        </a>
+
+      {% endif %}
+
+    </section>
+
+
+    <!-- TIÊU ĐỀ MODULE -->
+
+    <div class="lumina-section-heading">
+
+      <div>
+
+        <p class="lumina-eyebrow">
+          SYSTEM MODULES
+        </p>
+
+        <h2>
+          Các khu vực quản trị
+        </h2>
+
+      </div>
+
+      <span>
+        {{ app_list|length }} nhóm chức năng
+      </span>
+
+    </div>
+
+
+    <!-- DANH SÁCH MODULE DJANGO ADMIN -->
+
+    <div
+      id="content-main"
+      class="lumina-app-grid"
+    >
+
+      {% for app in app_list %}
+
+        <section class="module lumina-app-card">
+
+          <table>
+
+            <caption>
+
+              <a
+                href="{{ app.app_url }}"
+                class="section"
+              >
+                {{ app.name }}
+              </a>
+
+            </caption>
+
+            <tbody>
+
+              {% for model in app.models %}
+
+                <tr>
+
+                  <th scope="row">
+
+                    {% if model.admin_url %}
+
+                      <a href="{{ model.admin_url }}">
+                        {{ model.name }}
+                      </a>
+
+                    {% else %}
+
+                      {{ model.name }}
+
+                    {% endif %}
+
+                  </th>
+
+
+                  <td class="lumina-model-actions">
+
+                    {% if model.add_url %}
+
+                      <a
+                        class="addlink"
+                        href="{{ model.add_url }}"
+                      >
+                        Thêm mới
+                      </a>
+
+                    {% endif %}
+
+
+                    {% if model.admin_url %}
+
+                      <a
+                        class="changelink"
+                        href="{{ model.admin_url }}"
+                      >
+                        Danh sách
+                      </a>
+
+                    {% endif %}
+
+                  </td>
+
+                </tr>
+
+              {% endfor %}
+
+            </tbody>
+
+          </table>
+
+        </section>
+
+      {% empty %}
+
+        <p class="lumina-empty">
+          Bạn không có quyền truy cập module nào.
+        </p>
+
+      {% endfor %}
+
+    </div>
+
+  </div>
+
+{% endblock %}

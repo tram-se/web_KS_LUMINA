@@ -1,0 +1,75 @@
+{% extends "staff/nen_nhan_vien.html" %}
+{% load tien_te %}
+
+{% block staff_title %}Chi tiết {{ room_type.name }}{% endblock %}
+{% block staff_heading %}Chi tiết hạng phòng{% endblock %}
+
+{% block staff_content %}
+<div class="page-intro">
+  <p class="muted">Xem đầy đủ thông tin, hình ảnh và đánh giá của khách.</p>
+  <div>
+    <a class="button" href="{% url 'staff-rooms' %}">← Danh sách phòng</a>
+    <a class="button primary" href="{% url 'staff-room-edit' room_type.pk %}">Sửa phòng</a>
+  </div>
+</div>
+
+<section class="data-card">
+  <div style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:24px;">
+    <div>
+      <h2>{{ room_type.name }} <small>({{ room_type.code }})</small></h2>
+      <p class="muted">{{ room_type.description|default:"Chưa có mô tả." }}</p>
+      <div class="image-gallery" style="display:flex;flex-wrap:wrap;gap:12px;">
+        {% for image in room_type.images.all %}
+          <img
+            src="{{ image.image.url }}"
+            alt="Ảnh {{ room_type.name }}"
+            style="width:180px;height:120px;object-fit:cover;border-radius:10px;"
+          >
+        {% empty %}
+          <p class="muted">Chưa có hình ảnh.</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <h3>Thông tin phòng</h3>
+      <p><strong>Sức chứa:</strong> {{ room_type.max_guests }} khách</p>
+      <p><strong>Diện tích:</strong> {{ room_type.area_sqm }} m²</p>
+      <p><strong>Tổng số phòng:</strong> {{ room_type.rooms.count }}</p>
+      <p><strong>Trạng thái:</strong> {{ room_type.get_listing_status_display }}</p>
+      {% with price=room_type.prices.first %}
+        <p><strong>Giá:</strong>
+          {% if price %}{{ price.price|vnd }} / {{ price.get_unit_display }}{% else %}Chưa có giá{% endif %}
+        </p>
+      {% endwith %}
+      <h3>Tiện nghi</h3>
+      <ul>
+        {% for amenity in room_type.amenities.all %}
+          <li>{{ amenity.name }}</li>
+        {% empty %}
+          <li>Tiện nghi tiêu chuẩn Lumina</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="data-card" style="margin-top:20px;">
+  <h2>Đánh giá của khách</h2>
+  <p class="muted">
+    {% if average_rating %}Điểm trung bình: <strong>{{ average_rating|floatformat:1 }}/5 sao</strong>{% else %}Chưa có đánh giá{% endif %}
+  </p>
+  {% for review in reviews %}
+    <article style="border-top:1px solid #e2ebe7;padding:16px 0;">
+      <strong>{{ review.customer.full_name|default:review.customer.username }}</strong>
+      <span style="color:#c08a2e;"> · {{ review.rating }}/5 sao</span>
+      <small style="display:block;color:#71857f;">
+        Booking {{ review.booking.booking_code }} · {{ review.updated_at|date:"d/m/Y H:i" }}
+        {% if review.room %} · Phòng {{ review.room.number }}{% endif %}
+      </small>
+      <p>{{ review.comment }}</p>
+    </article>
+  {% empty %}
+    <p class="muted">Chưa có khách nào đánh giá hạng phòng này.</p>
+  {% endfor %}
+</section>
+{% endblock %}

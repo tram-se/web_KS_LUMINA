@@ -1,92 +1,1121 @@
-{% extends "accounts/nen_khach_hang.html" %} {% load tien_te %}
-{% block customer_title %}Thanh toán {{ booking.booking_code }}{% endblock %}
+
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+
+{% block customer_title %}
+Thanh toán {{ booking.booking_code }}
+{% endblock %}
+
 {% block customer_content %}
+
 <style>
-  .payment-page { max-width: 820px; margin: auto; }
-  .payment-card { display: grid; grid-template-columns: minmax(240px, 330px) 1fr; gap: 30px; align-items: start; }
-  .payment-qr { width: 100%; max-width: 330px; padding: 12px; background: #fff8f6; border: 1px solid #efb4aa; border-radius: 16px; box-shadow: 0 10px 24px rgba(180, 35, 50, .16); }
-  .payment-info { padding-top: 8px; }
-  .payment-amount { font-size: 28px; color: var(--customer-teal); margin: 8px 0 20px; }
-  .payment-code { padding: 14px; background: #f5f8f6; border: 1px solid var(--customer-line); word-break: break-word; }
-  .payment-success { padding: 18px; background: #e4f0eb; border: 1px solid #b8d8ca; color: #145f56; margin-bottom: 18px; }
-  .booking-slip { border: 1px solid var(--customer-line); padding: 20px; background: #fff; }
-  .booking-slip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-  .booking-slip-grid small, .booking-slip-grid b { display: block; }
-  .booking-slip-grid small { color: var(--customer-muted); margin-bottom: 4px; }
-  .checkin-qr { width: 190px; max-width: 100%; margin: 18px auto 8px; display: block; }
-  .payment-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
-  @media (max-width: 700px) { .payment-card, .booking-slip-grid { grid-template-columns: 1fr; } }
+/* ========================================
+   LUMINA HOTEL — PAYMENT GATEWAY
+   EMERALD & CHAMPAGNE
+======================================== */
+
+.payment-page {
+    --pay-ink: #203b36;
+    --pay-teal: #0b766b;
+    --pay-teal-dark: #075a52;
+    --pay-muted: #71857f;
+    --pay-gold: #c8a66b;
+    --pay-line: #e2ebe7;
+
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.payment-page * {
+    box-sizing: border-box;
+}
+
+.payment-page [hidden] {
+    display: none !important;
+}
+
+/* ========================================
+   PAGE HEADER
+======================================== */
+
+.payment-header {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.payment-header .customer-kicker {
+    color: var(--pay-teal);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.payment-header h1 {
+    margin: 10px 0;
+    color: var(--pay-ink);
+    font: normal 37px Georgia, serif;
+}
+
+.payment-header p {
+    max-width: 610px;
+    margin: 12px auto 0;
+    color: var(--pay-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   PAYMENT CARD
+======================================== */
+
+.payment-card {
+    display: grid;
+    grid-template-columns:
+        minmax(300px, .9fr)
+        minmax(0, 1fr);
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--pay-line);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 15px 45px rgba(22,61,56,.09);
+}
+
+/* ========================================
+   QR SECTION
+======================================== */
+
+.payment-qr-section {
+    padding: 32px;
+    border-right: 1px solid var(--pay-line);
+    background:
+        radial-gradient(
+            circle at 50% 15%,
+            rgba(200,166,107,.1),
+            transparent 55%
+        ),
+        #fbfdfb;
+    text-align: center;
+}
+
+.payment-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+.payment-brand-mark {
+    display: grid;
+    place-items: center;
+    width: 47px;
+    height: 47px;
+    border: 1px solid var(--pay-gold);
+    border-radius: 50%;
+    background: #153e38;
+    color: #d9b87c;
+    font: italic 28px Georgia, serif;
+}
+
+.payment-brand-text {
+    text-align: left;
+}
+
+.payment-brand-text strong {
+    display: block;
+    color: var(--pay-ink);
+    font: 700 16px Georgia, serif;
+    letter-spacing: 1.4px;
+}
+
+.payment-brand-text small {
+    display: block;
+    margin-top: 5px;
+    color: var(--pay-muted);
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+/* QR HEADING */
+
+.payment-qr-title {
+    margin: 0 0 8px;
+    color: var(--pay-ink);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.payment-qr-description {
+    margin: 0 0 20px;
+    color: var(--pay-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* QR FRAME */
+
+.payment-qr-frame {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 17px;
+    border: 1px solid #d2e5da;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 10px 27px rgba(22,61,56,.08);
+}
+
+.payment-qr {
+    display: block;
+    width: 235px;
+    height: 235px;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
+    object-fit: contain;
+    image-rendering: auto;
+}
+
+/* QR CORNERS */
+
+.qr-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: var(--pay-teal);
+    border-style: solid;
+    pointer-events: none;
+}
+
+.qr-corner.top-left {
+    top: 7px;
+    left: 7px;
+    border-width: 3px 0 0 3px;
+    border-radius: 7px 0 0 0;
+}
+
+.qr-corner.top-right {
+    top: 7px;
+    right: 7px;
+    border-width: 3px 3px 0 0;
+    border-radius: 0 7px 0 0;
+}
+
+.qr-corner.bottom-left {
+    bottom: 7px;
+    left: 7px;
+    border-width: 0 0 3px 3px;
+    border-radius: 0 0 0 7px;
+}
+
+.qr-corner.bottom-right {
+    bottom: 7px;
+    right: 7px;
+    border-width: 0 3px 3px 0;
+    border-radius: 0 0 7px 0;
+}
+
+/* QR FOOTER */
+
+.payment-qr-caption {
+    margin: 19px auto 0;
+    color: var(--pay-muted);
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.payment-qr-caption strong {
+    color: var(--pay-teal);
+}
+
+/* ========================================
+   PAYMENT DETAILS
+======================================== */
+
+.payment-info {
+    padding: 36px;
+}
+
+.payment-info .customer-kicker {
+    color: var(--pay-gold);
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+.payment-info h2 {
+    margin: 0 0 22px;
+    color: var(--pay-ink);
+    font: normal 27px Georgia, serif;
+}
+
+.payment-info-label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--pay-muted);
+    font-size: 12px;
+}
+
+/* AMOUNT */
+
+.payment-amount-box {
+    margin-bottom: 25px;
+    padding: 21px;
+    border: 1px solid #cce5d7;
+    border-radius: 13px;
+    background: #edf8f2;
+}
+
+.payment-amount {
+    margin: 9px 0 0;
+    color: var(--pay-teal);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+}
+
+/* PAYMENT REFERENCE */
+
+.payment-reference {
+    margin-bottom: 24px;
+}
+
+.payment-code {
+    padding: 15px;
+    border: 1px dashed #bdd9cc;
+    border-radius: 10px;
+    background: #f8fcfa;
+    color: var(--pay-ink);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .5px;
+    overflow-wrap: anywhere;
+}
+
+/* STATUS */
+
+.payment-status-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 15px;
+    border: 1px solid #efdfbd;
+    border-radius: 11px;
+    background: #fff9ec;
+}
+
+.payment-proof-box {
+    margin-top: 22px;
+    padding: 18px;
+    border: 1px solid #d5e8dc;
+    border-radius: 12px;
+    background: #f7fcf9;
+}
+
+.payment-proof-box h3 {
+    margin: 0 0 8px;
+    color: var(--pay-ink);
+    font-size: 15px;
+}
+
+.payment-proof-box p {
+    margin: 0 0 13px;
+    color: var(--pay-muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.payment-proof-box input[type="file"] {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #cfe2d7;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--pay-ink);
+    font-size: 12px;
+}
+
+.payment-proof-box button {
+    width: 100%;
+    margin-top: 11px;
+}
+
+.payment-proof-error {
+    margin: 7px 0 0;
+    color: #a33b2f;
+    font-size: 12px;
+}
+
+.payment-status-dot {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #d6a44e;
+    box-shadow: 0 0 0 4px rgba(214,164,78,.13);
+}
+
+.payment-status-box p {
+    margin: 0;
+    color: #84632f;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+/* ========================================
+   PAYMENT STEPS
+======================================== */
+
+.payment-steps {
+    margin-top: 23px;
+    padding-top: 20px;
+    border-top: 1px solid var(--pay-line);
+}
+
+.payment-steps h3 {
+    margin: 0 0 15px;
+    color: var(--pay-ink);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.payment-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    margin-bottom: 13px;
+}
+
+.payment-step-number {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    border-radius: 50%;
+    background: #e5f3eb;
+    color: var(--pay-teal);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.payment-step p {
+    margin: 3px 0 0;
+    color: #58736a;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* ========================================
+   SECURITY NOTE
+======================================== */
+
+.payment-security {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 22px 0;
+    color: var(--pay-muted);
+    font-size: 11px;
+    text-align: center;
+}
+
+.payment-security svg {
+    width: 17px;
+    height: 17px;
+    color: var(--pay-teal);
+}
+
+/* ========================================
+   SUCCESS
+======================================== */
+
+.payment-success {
+    padding: 30px;
+    margin-bottom: 24px;
+    border: 1px solid #c6e5d3;
+    border-radius: 17px;
+    background: #eaf8ef;
+    color: #1e6548;
+    text-align: center;
+}
+
+.payment-success-icon {
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    margin: 0 auto 17px;
+    border-radius: 50%;
+    background: #d3efde;
+    color: #188657;
+    font-size: 36px;
+    font-weight: 800;
+}
+
+.payment-success h1 {
+    margin: 0 0 10px;
+    color: #1e6548;
+    font: normal 31px Georgia, serif;
+}
+
+.payment-success p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   BOOKING SLIP
+======================================== */
+
+.booking-slip {
+    padding: 30px;
+    border: 1px solid var(--pay-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 10px 35px rgba(22,61,56,.07);
+}
+
+.booking-slip h2 {
+    margin: 5px 0 25px;
+    color: var(--pay-ink);
+    font: normal 27px Georgia, serif;
+}
+
+.booking-slip-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(2,minmax(0,1fr));
+    gap: 20px;
+}
+
+.booking-slip-grid > div {
+    min-width: 0;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--pay-line);
+}
+
+.booking-slip-grid small {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--pay-muted);
+    font-size: 11px;
+}
+
+.booking-slip-grid b {
+    display: block;
+    color: var(--pay-ink);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   CHECK-IN QR
+======================================== */
+
+.checkin-section {
+    margin-top: 29px;
+    padding-top: 25px;
+    border-top: 1px solid var(--pay-line);
+    text-align: center;
+}
+
+.checkin-section h2 {
+    margin-bottom: 9px;
+}
+
+.checkin-qr {
+    display: block;
+    width: 195px;
+    height: 195px;
+    max-width: 100%;
+    margin: 18px auto;
+    padding: 12px;
+    border: 1px solid #cde4d7;
+    border-radius: 13px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.checkin-section .customer-subtitle {
+    color: var(--pay-muted);
+    font-size: 12px;
+}
+
+/* ========================================
+   ACTIONS
+======================================== */
+
+.payment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.payment-actions .customer-button {
+    min-height: 44px;
+    border-radius: 9px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 850px) {
+    .payment-card {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-qr-section {
+        border-right: 0;
+        border-bottom: 1px solid var(--pay-line);
+    }
+
+    .payment-info {
+        padding: 28px;
+    }
+}
+
+@media (max-width: 600px) {
+    .payment-header h1 {
+        font-size: 29px;
+    }
+
+    .payment-qr-section {
+        padding: 24px 17px;
+    }
+
+    .payment-info {
+        padding: 22px;
+    }
+
+    .payment-amount {
+        font-size: 26px;
+    }
+
+    .payment-qr {
+        width: 220px;
+        height: 220px;
+    }
+
+    .booking-slip {
+        padding: 20px;
+    }
+
+    .booking-slip-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-actions {
+        flex-direction: column;
+    }
+
+    .payment-actions .customer-button {
+        width: 100%;
+    }
+}
+
+/* PRINT */
+
+@media print {
+    .customer-nav,
+    .floating-chat-toggle,
+    .floating-chat-box,
+    .payment-actions {
+        display: none !important;
+    }
+
+    .payment-page {
+        max-width: none;
+    }
+
+    .booking-slip {
+        box-shadow: none;
+    }
+}
 </style>
-<section class="booking-panel payment-page">
-  <div id="payment-pending" {% if booking.payment_status == 'PAID' %}hidden{% endif %}>
-    <p class="customer-kicker">ONLINE PAYMENT</p>
-    <h1>Thanh toán đơn {{ booking.booking_code }}</h1>
-    <p class="customer-subtitle">Dùng camera điện thoại quét QR, bấm vào link Lumina hiện ra để thanh toán tiền phòng .</p>
-    <div class="payment-card">
-      <img class="payment-qr" src="{% url 'booking-payment-qr' booking.pk %}" alt="QR thanh toán {{ booking.booking_code }}" />
-      <div class="payment-info">
-        <p class="customer-kicker">LUMINA DEMO PAYMENT</p>
-        <p class="customer-subtitle">Số tiền cần thanh toán</p>
-        <p class="payment-amount"><b>{{ booking.total_price|vnd }}</b></p>
-        <p class="customer-subtitle">Nội dung chuyển khoản</p>
-        <p class="payment-code"><b>{{ payment_text }}</b></p>
-        <p id="payment-status" class="customer-subtitle">Đang chờ ngân hàng xác nhận giao dịch...</p>
-      </div>
+
+<section class="payment-page">
+
+  <!-- ========================================
+       CHỜ THANH TOÁN
+  ======================================== -->
+
+  <div
+    id="payment-pending"
+    {% if booking.payment_status == 'PAID' %}hidden{% endif %}
+  >
+
+    <!-- HEADER -->
+
+    <div class="payment-header">
+
+      <p class="customer-kicker">
+        LUMINA HOTEL / SECURE PAYMENT
+      </p>
+
+      <h1>Thanh toán đơn đặt phòng</h1>
+
+      <p>
+        Quét mã QR để thực hiện thanh toán.
+        Vui lòng kiểm tra số tiền và nội dung chuyển khoản
+        trước khi xác nhận giao dịch.
+      </p>
+
     </div>
+
+    <!-- PAYMENT CARD -->
+
+    <div class="payment-card">
+
+      <!-- QR SECTION -->
+
+      <div class="payment-qr-section">
+
+        <!-- BRAND -->
+
+        <div class="payment-brand">
+
+          <span class="payment-brand-mark">L</span>
+
+          <div class="payment-brand-text">
+
+            <strong>LUMINA HOTEL</strong>
+
+            <small>PAYMENT CENTER</small>
+
+          </div>
+
+        </div>
+
+        <h2 class="payment-qr-title">
+          Quét mã thanh toán
+        </h2>
+
+        <p class="payment-qr-description">
+          Sử dụng camera điện thoại hoặc ứng dụng
+          ngân hàng để quét mã bên dưới.
+        </p>
+
+        <!-- QR FRAME -->
+
+        <div class="payment-qr-frame">
+
+          <span class="qr-corner top-left"></span>
+          <span class="qr-corner top-right"></span>
+          <span class="qr-corner bottom-left"></span>
+          <span class="qr-corner bottom-right"></span>
+
+          <img
+            class="payment-qr"
+            src="{% url 'booking-payment-qr' booking.pk %}"
+            alt="Mã QR thanh toán đơn {{ booking.booking_code }}"
+          >
+
+        </div>
+
+        <p class="payment-qr-caption">
+          Mã thanh toán cho đơn
+          <strong>{{ booking.booking_code }}</strong>
+        </p>
+
+      </div>
+
+      <!-- PAYMENT INFO -->
+
+      <div class="payment-info">
+
+        <p class="customer-kicker">
+          PAYMENT DETAILS
+        </p>
+
+        <h2>Thông tin thanh toán</h2>
+
+        <!-- AMOUNT -->
+
+        <div class="payment-amount-box">
+
+          <span class="payment-info-label">
+            Số tiền cần thanh toán
+          </span>
+
+          <div class="payment-amount">
+            {{ booking.total_price|vnd }}
+          </div>
+
+        </div>
+
+        <!-- REFERENCE -->
+
+        <div class="payment-reference">
+
+          <span class="payment-info-label">Nội dung chuyển khoản</span>
+
+          <div class="payment-code">
+            {{ payment_text }}
+          </div>
+          <p class="payment-info-label">
+            Ngân hàng nhận: <strong>{{ payment_bank_id }}</strong> ·
+            {{ payment_bank_account }} · {{ payment_bank_account_name }}
+          </p>
+
+        </div>
+
+        <!-- STATUS -->
+
+        <div class="payment-status-box">
+
+          <span class="payment-status-dot"></span>
+
+          <p
+            id="payment-status"
+            role="status"
+            aria-live="polite"
+          >
+            {% if booking.payment_status == 'PAID' %}
+              Thanh toán đã được SePay tự động xác nhận.
+            {% else %}
+              Đang chờ SePay nhận giao dịch chuyển khoản.
+            {% endif %}
+          </p>
+
+        </div>
+
+        <div class="payment-proof-box">
+          <h3>Tải ảnh chuyển khoản (không bắt buộc)</h3>
+          <p>Ảnh chỉ được lưu làm đối chiếu. Hệ thống chỉ tự động duyệt khi SePay xác nhận giao dịch thật.</p>
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ proof_form.payment_proof }}
+            {% for error in proof_form.payment_proof.errors %}
+              <p class="payment-proof-error">{{ error }}</p>
+            {% endfor %}
+            <button class="customer-button primary" type="submit">
+              Gửi ảnh chuyển khoản
+            </button>
+          </form>
+        </div>
+
+        <!-- STEPS -->
+
+        <div class="payment-steps">
+
+          <h3>Hướng dẫn thanh toán</h3>
+
+          <div class="payment-step">
+
+            <span class="payment-step-number">1</span>
+
+            <p>
+              Mở ứng dụng ngân hàng hoặc camera trên điện thoại.
+            </p>
+
+          </div>
+
+          <div class="payment-step">
+
+            <span class="payment-step-number">2</span>
+
+            <p>
+              Quét mã QR và kiểm tra thông tin giao dịch.
+            </p>
+
+          </div>
+
+          <div class="payment-step">
+
+            <span class="payment-step-number">3</span>
+
+            <p>
+              Hoàn tất thanh toán và chờ hệ thống xác nhận.
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- SECURITY NOTE -->
+
+    <div class="payment-security">
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </svg>
+
+      <span>
+        Chỉ xác nhận thanh toán sau khi giao dịch được kiểm tra thành công.
+      </span>
+
+    </div>
+
   </div>
 
-  <div id="payment-complete" {% if booking.payment_status != 'PAID' %}hidden{% endif %}>
+  <!-- ========================================
+       THANH TOÁN THÀNH CÔNG
+  ======================================== -->
+
+  <div
+    id="payment-complete"
+    {% if booking.payment_status != 'PAID' %}hidden{% endif %}
+  >
+
+    <!-- SUCCESS -->
+
     <div class="payment-success">
-      <h1 style="margin:0 0 6px">Thanh toán thành công</h1>
-      <p style="margin:0">Booking {{ booking.booking_code }} đã được xác nhận.</p>
+
+      <div class="payment-success-icon">
+        ✓
+      </div>
+
+      <h1>Thanh toán thành công</h1>
+
+      <p>
+        Đơn {{ booking.booking_code }} đã được ghi nhận thanh toán.
+      </p>
+
     </div>
+
+    <!-- BOOKING SLIP -->
+
     <div class="booking-slip">
-      <p class="customer-kicker">BOOKING CONFIRMATION</p>
+
+      <p class="customer-kicker">
+        BOOKING CONFIRMATION
+      </p>
+
       <h2>Thông tin đặt phòng</h2>
+
       <div class="booking-slip-grid">
-        <div><small>Mã đặt phòng</small><b>{{ booking.booking_code }}</b></div>
-        <div><small>Trạng thái</small><b>Đã thanh toán</b></div>
-        <div><small>Nhận phòng</small><b>{{ booking.check_in|date:"d/m/Y" }} - {{ booking.check_in_time|time:"H:i" }}</b></div>
-        <div><small>Trả phòng</small><b>{{ booking.check_out|date:"d/m/Y" }} - {{ booking.check_out_time|time:"H:i" }}</b></div>
-        <div><small>Loại phòng</small><b>{{ booking.room_type }}</b></div>
-        <div><small>Số lượng phòng</small><b>{{ booking.room_quantity }}</b></div>
-        <div><small>Khách liên hệ</small><b>{{ booking.guest_full_name|default:booking.customer.full_name }}</b></div>
-        <div><small>Tổng tiền</small><b>{{ booking.total_price|vnd }}</b></div>
+
+        <div>
+          <small>Mã đặt phòng</small>
+          <b>{{ booking.booking_code }}</b>
+        </div>
+
+        <div>
+          <small>Trạng thái thanh toán</small>
+          <b>Đã thanh toán</b>
+        </div>
+
+        <div>
+          <small>Ngày nhận phòng</small>
+
+          <b>
+            {{ booking.check_in|date:"d/m/Y" }}
+            – {{ booking.check_in_time|time:"H:i" }}
+          </b>
+        </div>
+
+        <div>
+          <small>Ngày trả phòng</small>
+
+          <b>
+            {{ booking.check_out|date:"d/m/Y" }}
+            – {{ booking.check_out_time|time:"H:i" }}
+          </b>
+        </div>
+
+        <div>
+          <small>Hạng phòng</small>
+          <b>{{ booking.room_type }}</b>
+        </div>
+
+        <div>
+          <small>Số lượng phòng</small>
+          <b>{{ booking.room_quantity }} phòng</b>
+        </div>
+
+        <div>
+          <small>Khách đại diện</small>
+
+          <b>
+            {{ booking.guest_full_name|default:booking.customer.full_name }}
+          </b>
+        </div>
+
+        <div>
+          <small>Tổng tiền</small>
+          <b>{{ booking.total_price|vnd }}</b>
+        </div>
+
       </div>
+
+      <!-- CHECK-IN QR -->
+
       {% if booking.status == 'CONFIRMED' or booking.status == 'CHECKED_IN' %}
-      <h2 style="margin-bottom:6px">Mã QR check-in</h2>
-      <img class="checkin-qr checkin-qr-image" src="{% url 'booking-qr' booking.pk %}" alt="QR check-in {{ booking.booking_code }}" />
-      <p class="customer-subtitle" style="text-align:center">Xuất trình mã này tại quầy lễ tân khi nhận phòng.</p>
+
+        <div class="checkin-section">
+
+          <h2>Mã QR nhận phòng</h2>
+
+          <img
+            class="checkin-qr"
+            src="{% url 'booking-qr' booking.pk %}"
+            alt="Mã QR check-in {{ booking.booking_code }}"
+          >
+
+          <p class="customer-subtitle">
+            Xuất trình mã này tại quầy lễ tân khi nhận phòng.
+          </p>
+
+        </div>
+
       {% endif %}
+
+      <!-- ACTIONS -->
+
       <div class="payment-actions">
-        <button class="customer-button" type="button" onclick="window.location.reload()">Tải lại trang</button>
-        <a class="customer-button secondary" href="{% url 'customer-booking-detail' booking.pk %}">Xem phiếu booking</a>
-        <a class="customer-button secondary" href="{% url 'booking-invoice' booking.pk %}">Tải phiếu PDF</a>
+
+        <button
+          class="customer-button"
+          type="button"
+          onclick="window.location.reload()"
+        >
+          Tải lại trang
+        </button>
+
+        <a
+          class="customer-button secondary"
+          href="{% url 'customer-booking-detail' booking.pk %}"
+        >
+          Xem chi tiết đơn
+        </a>
+
+        <a
+          class="customer-button secondary"
+          href="{% url 'booking-invoice' booking.pk %}"
+        >
+          Tải hóa đơn PDF
+        </a>
+
       </div>
+
     </div>
+
   </div>
+
 </section>
+
+<!-- ========================================
+     CHECK PAYMENT STATUS
+======================================== -->
+
 <script>
-  const statusUrl = "{% url 'booking-payment-status' booking.pk %}";
-  const statusElement = document.getElementById("payment-status");
-  const pendingElement = document.getElementById("payment-pending");
-  const completeElement = document.getElementById("payment-complete");
-  const checkPayment = async () => {
-    try {
-      const response = await fetch(statusUrl, {headers: {"Accept": "application/json"}});
-      const data = await response.json();
-      if (data.paid) {
-        if (pendingElement && completeElement) {
-          pendingElement.hidden = true;
-          completeElement.hidden = false;
-        }
-        window.clearInterval(paymentTimer);
-      }
-    } catch (error) {
-      statusElement.textContent = "Đang chờ ngân hàng xác nhận giao dịch...";
+document.addEventListener("DOMContentLoaded", function () {
+
+  const statusUrl =
+    "{% url 'booking-payment-status' booking.pk %}";
+
+  const statusElement = document.getElementById(
+    "payment-status"
+  );
+
+  const pendingElement = document.getElementById(
+    "payment-pending"
+  );
+
+  const completeElement = document.getElementById(
+    "payment-complete"
+  );
+
+  let paymentTimer = null;
+
+  async function checkPayment() {
+
+    if (!pendingElement || pendingElement.hidden) {
+      return;
     }
-  };
-  const paymentTimer = window.setInterval(checkPayment, 5000);
-  checkPayment();
+
+    try {
+
+      const response = await fetch(statusUrl, {
+
+        method: "GET",
+
+        headers: {
+          "Accept": "application/json"
+        },
+
+        credentials: "same-origin",
+
+        cache: "no-store"
+
+      });
+
+      if (!response.ok) {
+        throw new Error("Không thể kiểm tra thanh toán.");
+      }
+
+      const data = await response.json();
+
+      if (data.paid === true) {
+
+        if (paymentTimer !== null) {
+          window.clearInterval(paymentTimer);
+          paymentTimer = null;
+        }
+
+        window.location.href =
+          "{% url 'customer-booking-detail' booking.pk %}";
+
+      }
+
+    } catch (error) {
+
+      if (statusElement) {
+
+        statusElement.textContent =
+          "Chưa thể cập nhật trạng thái. " +
+          "Hệ thống sẽ tự kiểm tra lại.";
+
+      }
+
+    }
+
+  }
+
+  if (
+    pendingElement &&
+    !pendingElement.hidden
+  ) {
+
+    paymentTimer = window.setInterval(
+      checkPayment,
+      1000
+    );
+
+    checkPayment();
+
+  }
+
+});
 </script>
+
 {% endblock %}

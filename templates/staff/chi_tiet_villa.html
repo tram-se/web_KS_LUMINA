@@ -1,0 +1,15 @@
+{% extends "staff/nen_nhan_vien.html" %}
+{% block staff_title %}{{ villa.name }}{% endblock %}
+{% block staff_heading %}Chi tiết villa{% endblock %}
+{% block staff_content %}
+<section class="data-card">
+  <h2>{{ villa.name }} <small>({{ villa.code }})</small></h2>
+  {% if villa.image %}<img src="{{ villa.image.url }}" alt="{{ villa.name }}" style="width:100%;max-width:760px;max-height:420px;object-fit:cover;border-radius:14px;">{% endif %}
+  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;">{% for image in villa.images.all %}<img src="{{ image.image.url }}" alt="{{ villa.name }}" style="width:150px;height:100px;object-fit:cover;border-radius:10px;">{% endfor %}</div>
+  <p class="muted">{{ villa.description|default:"Chưa có mô tả." }}</p>
+  <p><strong>{{ villa.room_count }}</strong> phòng · <strong>{{ villa.double_room_count }}</strong> phòng đôi (tối đa {{ villa.double_room_max_guests }} khách/phòng) · <strong>{{ villa.single_room_count }}</strong> phòng đơn (tối đa {{ villa.single_room_max_guests }} khách/phòng) · Sức chứa <strong>{{ villa.max_guests }}</strong> khách</p>
+  <h3>Tiện nghi</h3>
+  <ul>{% for amenity in villa.amenity_list %}<li>{{ amenity }}</li>{% empty %}<li>Tiện nghi tiêu chuẩn Lumina</li>{% endfor %}</ul>
+  <p><a class="button primary" href="{% url 'staff-villa-edit' villa.pk %}">Chỉnh sửa villa</a></p>
+</section>
+{% endblock %}

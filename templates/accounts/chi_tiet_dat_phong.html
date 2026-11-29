@@ -1,191 +1,1059 @@
-{% extends "accounts/nen_khach_hang.html" %} {% load tien_te %} {% block customer_title %}Chi tiết
-{{ booking.booking_code }}{% endblock %} {% block customer_content %}
+
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+
+{% block customer_title %}
+Chi tiết {{ booking.booking_code }}
+{% endblock %}
+
+{% block customer_content %}
+
 <style>
-  .booking-detail {
-    display: grid;
-    grid-template-columns: 1.2fr 0.8fr;
-    gap: 18px;
-  }
-  .booking-panel {
-    padding: 24px;
-    background: #fff;
-    border: 1px solid var(--customer-line);
-    border-radius: 5px;
-  }
-  .booking-panel h1,
-  .booking-panel h2 {
-    font-family: Georgia, serif;
-    font-weight: normal;
-  }
-  .detail-list {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-  }
-  .detail-list div {
-    border-bottom: 1px solid var(--customer-line);
-    padding-bottom: 10px;
-  }
-  .detail-list small,
-  .detail-list b {
-    display: block;
-  }
-  .detail-list small {
-    color: var(--customer-muted);
+/* ==========================================
+   LUMINA HOTEL — BOOKING DETAIL
+   EMERALD & CHAMPAGNE
+========================================== */
+
+.booking-page {
+    --booking-ink: #203b36;
+    --booking-muted: #71857f;
+    --booking-teal: #0b766b;
+    --booking-teal-dark: #075a52;
+    --booking-gold: #c8a66b;
+    --booking-line: #e2ebe7;
+    --booking-paper: #f6f9f7;
+    --booking-shadow:
+        0 10px 35px rgba(22,61,56,.07);
+}
+
+.booking-page * {
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   BREADCRUMB
+========================================== */
+
+.booking-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    color: var(--booking-teal) !important;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.booking-back:hover {
+    color: var(--booking-teal-dark) !important;
+}
+
+/* ==========================================
+   HEADER
+========================================== */
+
+.booking-page-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.booking-page-header h1 {
+    margin: 0 0 10px;
+    color: var(--booking-ink);
+    font: normal 36px Georgia, serif;
+}
+
+.booking-page-header p {
+    margin: 0;
+    color: var(--booking-muted);
+    font-size: 13px;
+}
+
+/* STATUS */
+
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border: 1px solid #cbe7d8;
+    border-radius: 50px;
+    background: #e7f7ee;
+    color: #20734e;
     font-size: 11px;
+    font-weight: 800;
+}
+
+/* ==========================================
+   LAYOUT
+========================================== */
+
+.booking-detail {
+    display: grid;
+    grid-template-columns:
+        minmax(0,1.35fr)
+        minmax(330px,.75fr);
+    align-items: start;
+    gap: 26px;
+}
+
+.booking-detail > * {
+    min-width: 0;
+}
+
+/* ==========================================
+   PANELS
+========================================== */
+
+.booking-panel {
+    padding: 30px;
+    border: 1px solid var(--booking-line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--booking-shadow);
+}
+
+.booking-panel h2 {
+    margin: 30px 0 20px;
+    color: var(--booking-ink);
+    font: normal 25px Georgia, serif;
+}
+
+.booking-panel h3 {
+    color: var(--booking-ink);
+}
+
+/* ==========================================
+   SUCCESS MESSAGE
+========================================== */
+
+.booking-success {
+    margin-bottom: 25px;
+    padding: 19px 21px;
+    border: 1px solid #c7e5d6;
+    border-left: 4px solid var(--booking-teal);
+    border-radius: 11px;
+    background: #edf9f2;
+    color: #24694c;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.booking-success strong {
+    display: block;
     margin-bottom: 5px;
-  }
-  .qr-box {
+    font-size: 14px;
+}
+
+/* ==========================================
+   SECTION LABEL
+========================================== */
+
+.booking-section-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 28px 0 18px;
+}
+
+.booking-section-label h2 {
+    margin: 0;
+}
+
+.booking-count {
+    padding: 7px 11px;
+    border-radius: 30px;
+    background: #e8f5ee;
+    color: var(--booking-teal);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ==========================================
+   GUEST CARDS
+========================================== */
+
+.booking-guest-card {
+    margin: 17px 0;
+    padding: 22px;
+    border: 1px solid #e0eae5;
+    border-radius: 14px;
+    background: #fbfdfc;
+    transition: border-color .2s;
+}
+
+.booking-guest-card:hover {
+    border-color: #bcdace;
+}
+
+.guest-representative {
+    border: 1px solid #b9dfd0;
+    border-left: 4px solid var(--booking-teal);
+    background: #f2faf6;
+}
+
+.booking-guest-card h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0 0 20px;
+    font-size: 16px;
+    font-weight: 750;
+}
+
+.guest-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 30px;
+    background: #dcefe5;
+    color: var(--booking-teal);
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* ==========================================
+   DETAIL LIST
+========================================== */
+
+.detail-list {
+    display: grid;
+    grid-template-columns:
+        repeat(2,minmax(0,1fr));
+    gap: 18px 22px;
+}
+
+.detail-list > div {
+    min-width: 0;
+    padding-bottom: 13px;
+    border-bottom: 1px solid #e9f0ec;
+}
+
+.detail-list small {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--booking-muted);
+    font-size: 11px;
+}
+
+.detail-list b {
+    display: block;
+    color: var(--booking-ink);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+/* CCCD */
+
+.cccd-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 35px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border: 1px solid #bddccc;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--booking-teal) !important;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.cccd-links a:hover {
+    border-color: var(--booking-teal);
+    background: #edf8f2;
+}
+
+/* ==========================================
+   STAY INFORMATION
+========================================== */
+
+.booking-stay-info {
+    margin-top: 10px;
+    padding: 22px;
+    border: 1px solid var(--booking-line);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.booking-stay-info .detail-list > div {
+    padding-bottom: 16px;
+}
+
+.booking-total-price {
+    color: var(--booking-teal) !important;
+    font-size: 19px !important;
+    font-weight: 800 !important;
+}
+
+/* ==========================================
+   PAYMENT SIDEBAR
+========================================== */
+
+.qr-box {
+    position: sticky;
+    top: 105px;
     text-align: center;
-  }
-  .qr-box img {
+}
+
+.qr-box h2 {
+    margin: 24px 0 13px;
+    font: normal 25px Georgia, serif;
+}
+
+.qr-box .customer-subtitle {
+    max-width: 310px;
+    margin: 14px auto;
+    color: var(--booking-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.qr-box img {
+    display: block;
     width: 220px;
     height: 220px;
     max-width: 100%;
-  }
-  .checkin-qr-image {
-    padding: 12px;
-    border: 1px solid #b9dfd6;
-    border-radius: 16px;
-    background: #edf9f5;
-    box-shadow: 0 12px 28px rgba(20, 122, 114, 0.14);
-  }
-  .qr-actions {
+    margin: 18px auto;
+    object-fit: contain;
+}
+
+.checkin-qr-image {
+    padding: 15px;
+    border: 1px solid #c8e3d7;
+    border-radius: 17px;
+    background: #f0faf5;
+    box-shadow: 0 12px 28px rgba(11,118,107,.1);
+}
+
+.qr-actions {
     display: flex;
-    gap: 8px;
     justify-content: center;
     flex-wrap: wrap;
-  }
-  .status-pill {
-    display: inline-block;
-    padding: 7px 10px;
-    background: #e4f0eb;
-    color: var(--customer-teal);
-    font-size: 11px;
-    font-weight: bold;
-  }
-  .booking-success {
-    padding: 16px 18px;
-    margin-bottom: 20px;
-    background: #e4f0eb;
-    border: 1px solid #b8d8ca;
-    color: #145f56;
-  }
-  @media print {
-    .customer-nav,
-    .qr-actions,
-    .customer-kicker {
-      display: none !important;
-    }
-    .customer-content {
-      padding: 0;
-    }
+    gap: 10px;
+    margin-top: 21px;
+}
+
+.qr-actions .customer-button {
+    flex: 1;
+    min-width: 120px;
+}
+
+/* BUTTONS */
+
+.booking-page .customer-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 45px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--booking-teal);
+    color: #fff !important;
+    font-size: 12px;
+    font-weight: 750;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.booking-page .customer-button:hover {
+    background: var(--booking-teal-dark);
+    transform: translateY(-2px);
+}
+
+.booking-page .customer-button.secondary {
+    border: 1px solid #bddacc;
+    background: #fff;
+    color: var(--booking-teal) !important;
+}
+
+.booking-page .customer-button.secondary:hover {
+    background: #edf8f2;
+}
+
+.cancel-button {
+    width: 100%;
+    margin-top: 12px;
+    border: 1px solid #b22e1f !important;
+    background: #c27b70 !important;
+    color: #a63d35 !important;
+}
+.cancel-button:hover { background: #cd7669 !important; }
+.cancel-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(26, 42, 38, .48);
+}
+.cancel-modal.open { display: flex; }
+.cancel-dialog {
+    width: min(520px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 26px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+.cancel-dialog h2 { margin-top: 0; }
+.cancel-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 18px 0;
+}
+.cancel-summary div { padding: 12px; border-radius: 10px; background: #f5f8f6; }
+.cancel-summary small { display: block; color: #71857f; margin-bottom: 5px; }
+.cancel-refund { color: #a63d35; font-size: 19px; }
+.cancel-dialog textarea { width: 100%; padding: 10px; border: 1px solid #d6e5df; border-radius: 8px; }
+.cancel-actions { display: flex; gap: 10px; margin-top: 16px; }
+.cancel-actions button { flex: 1; }
+
+.qr-box > .customer-button {
+    width: 100%;
+    min-height: 49px;
+    margin-bottom: 15px;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media(max-width:1050px) {
     .booking-detail {
-      display: block;
+        grid-template-columns: 1fr;
     }
-  }
-  @media (max-width: 700px) {
+
+    .qr-box {
+        position: static;
+    }
+}
+
+@media(max-width:650px) {
+    .booking-page-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .booking-page-header h1 {
+        font-size: 29px;
+    }
+
     .booking-detail {
-      grid-template-columns: 1fr;
+        gap: 18px;
     }
+
+    .booking-panel {
+        padding: 20px;
+        border-radius: 14px;
+    }
+
+    .booking-panel h2 {
+        font-size: 22px;
+    }
+
+    .booking-guest-card,
+    .booking-stay-info {
+        padding: 17px;
+    }
+
     .detail-list {
-      grid-template-columns: 1fr;
+        grid-template-columns: 1fr;
+        gap: 12px;
     }
-  }
+
+    .qr-box img {
+        width: 210px;
+        height: 210px;
+    }
+
+    .qr-actions {
+        flex-direction: column;
+    }
+
+    .qr-actions .customer-button {
+        width: 100%;
+    }
+}
+
+/* PRINT */
+
+@media print {
+    .customer-nav,
+    .booking-back,
+    .qr-actions,
+    .cccd-links,
+    .floating-chat-toggle,
+    .floating-chat-box {
+        display: none !important;
+    }
+
+    .customer-content {
+        padding: 0;
+    }
+
+    .booking-detail {
+        display: block;
+    }
+
+    .booking-panel {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .booking-guest-card {
+        break-inside: avoid;
+    }
+}
 </style>
-<a class="customer-subtitle" href="{% url 'customer-home' %}#bookings"
-  >← Đơn của tôi</a
->
-<div class="booking-detail" style="margin-top: 20px">
-  <section class="booking-panel">
-    {% if booking.payment_status == 'PAID' and booking.status == 'CONFIRMED' %}
-    <div class="booking-success">
-      <strong>Đặt phòng thành công</strong>
-      <div>Thanh toán đã được xác nhận. Booking của bạn đã được chốt.</div>
+
+<div class="booking-page">
+
+  <!-- QUAY LẠI -->
+
+  <a
+    class="booking-back"
+    href="{% url 'customer-home' %}#bookings"
+  >
+    ← Quay lại đơn của tôi
+  </a>
+
+  <!-- HEADER -->
+
+  <div class="booking-page-header">
+
+    <div>
+      <p class="customer-kicker">
+        BOOKING {{ booking.booking_code }}
+      </p>
+
+      <h1>{{ booking.room_type }}</h1>
+
+      <p>
+        Chi tiết thông tin đặt phòng tại Lumina Hotel
+      </p>
     </div>
-    {% endif %}
-    <p class="customer-kicker">BOOKING {{ booking.booking_code }}</p>
-    <h1>{{ booking.room_type }}</h1>
-    <p class="status-pill">{{ booking.get_status_display }}</p>
-    <h2>Thông tin khách</h2>
-    <div class="detail-list">
-      <div>
-        <small>Họ và tên</small
-        ><b>{{ booking.guest_full_name|default:booking.customer.full_name }}</b>
+
+    <span class="status-pill">
+      {{ booking.get_status_display }}
+    </span>
+
+  </div>
+
+  <!-- MAIN LAYOUT -->
+
+  <div class="booking-detail">
+
+    <!-- CỘT TRÁI -->
+
+    <section class="booking-panel">
+
+      <!-- THÀNH CÔNG -->
+
+      {% if booking.payment_status == 'PAID' and booking.status == 'CONFIRMED' %}
+
+        <div class="booking-success">
+
+          <strong>✓ Đặt phòng thành công</strong>
+
+          <div>
+            Thanh toán đã được xác nhận.
+            Đơn đặt phòng của bạn đã được chốt.
+          </div>
+
+        </div>
+
+      {% endif %}
+
+      <!-- DANH SÁCH KHÁCH -->
+
+      <div class="booking-section-label">
+
+        <h2>Danh sách khách lưu trú</h2>
+
+        <span class="booking-count">
+          {{ booking.guest_count }} khách
+        </span>
+
       </div>
-      <div>
-        <small>Số điện thoại</small
-        ><b>{{ booking.guest_phone|default:booking.customer.phone_number }}</b>
+
+      <!-- KHÁCH ĐẠI DIỆN -->
+
+      <div class="booking-guest-card guest-representative">
+
+        <h3>
+          Khách 1
+          <span class="guest-badge">Đại diện</span>
+        </h3>
+
+        <div class="detail-list">
+
+          <div>
+            <small>Họ và tên</small>
+
+            <b>
+              {{ booking.guest_full_name|default:booking.customer.full_name }}
+            </b>
+          </div>
+
+          <div>
+            <small>Số điện thoại</small>
+
+            <b>
+              {{ booking.guest_phone|default:booking.customer.phone_number }}
+            </b>
+          </div>
+
+          <div>
+            <small>CCCD / CMND</small>
+
+            <b>
+              {{ booking.guest_id_number|default:"Chưa cập nhật" }}
+            </b>
+          </div>
+
+          <!-- CCCD MẶT TRƯỚC -->
+
+          <div class="cccd-links">
+
+            <small>Ảnh CCCD mặt trước</small>
+
+            {% if booking.id_card_front_image %}
+
+              <a
+                href="{{ booking.id_card_front_image.url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Xem ảnh mặt trước
+              </a>
+
+            {% else %}
+
+              <b>Chưa có</b>
+
+            {% endif %}
+
+          </div>
+
+          <!-- CCCD MẶT SAU -->
+
+          <div class="cccd-links">
+
+            <small>Ảnh CCCD mặt sau</small>
+
+            {% if booking.id_card_back_image %}
+
+              <a
+                href="{{ booking.id_card_back_image.url }}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Xem ảnh mặt sau
+              </a>
+
+            {% else %}
+
+              <b>Chưa có</b>
+
+            {% endif %}
+
+          </div>
+
+        </div>
+
       </div>
-      <div>
-        <small>CCCD / CMND</small
-        ><b>{{ booking.guest_id_number|default:"Chưa cập nhật" }}</b>
+
+      <!-- KHÁCH ĐI CÙNG -->
+
+      {% for guest in booking.guests.all %}
+
+        {% if guest.guest_number != 1 %}
+
+          <div class="booking-guest-card">
+
+            <h3>
+              Khách {{ guest.guest_number }}
+            </h3>
+
+            <div class="detail-list">
+
+              <div>
+                <small>Họ và tên</small>
+                <b>{{ guest.full_name }}</b>
+              </div>
+
+              <div>
+                <small>Số điện thoại</small>
+                <b>{{ guest.phone }}</b>
+              </div>
+
+              <div>
+                <small>CCCD / CMND</small>
+                <b>{{ guest.id_number }}</b>
+              </div>
+
+              <!-- ẢNH MẶT TRƯỚC -->
+
+              <div class="cccd-links">
+
+                <small>Ảnh CCCD mặt trước</small>
+
+                {% if guest.id_card_front %}
+
+                  <a
+                    href="{{ guest.id_card_front.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Xem ảnh mặt trước
+                  </a>
+
+                {% elif guest.id_card_front_image %}
+
+                  <a
+                    href="{{ guest.id_card_front_image.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Xem ảnh mặt trước
+                  </a>
+
+                {% else %}
+
+                  <b>Chưa có</b>
+
+                {% endif %}
+
+              </div>
+
+              <!-- ẢNH MẶT SAU -->
+
+              <div class="cccd-links">
+
+                <small>Ảnh CCCD mặt sau</small>
+
+                {% if guest.id_card_back %}
+
+                  <a
+                    href="{{ guest.id_card_back.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Xem ảnh mặt sau
+                  </a>
+
+                {% elif guest.id_card_back_image %}
+
+                  <a
+                    href="{{ guest.id_card_back_image.url }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Xem ảnh mặt sau
+                  </a>
+
+                {% else %}
+
+                  <b>Chưa có</b>
+
+                {% endif %}
+
+              </div>
+
+            </div>
+
+          </div>
+
+        {% endif %}
+
+      {% endfor %}
+
+      <!-- THÔNG TIN LƯU TRÚ -->
+
+      <div class="booking-section-label">
+        <h2>Thông tin lưu trú</h2>
       </div>
-      <div>
-        <small>Ảnh CCCD mặt trước</small>
-        {% if booking.id_card_front_image %}<a href="{{ booking.id_card_front_image.url }}" target="_blank">Xem ảnh đã tải lên</a>{% else %}<b>Chưa có</b>{% endif %}
+
+      <div class="booking-stay-info">
+
+        <div class="detail-list">
+
+          <div>
+            <small>Hạng phòng</small>
+            <b>{{ booking.room_type }}</b>
+          </div>
+
+          <div>
+            <small>Số phòng</small>
+
+            <b>
+              {% for assignment in booking.room_assignments.all %}
+
+                {{ assignment.room.number }}
+
+                {% if not forloop.last %}, {% endif %}
+
+              {% empty %}
+
+                {{ booking.room.number|default:"Chưa được gán" }}
+
+              {% endfor %}
+            </b>
+
+          </div>
+
+          <div>
+            <small>Ngày nhận phòng</small>
+
+            <b>
+              {{ booking.check_in|date:"d/m/Y" }}
+              – {{ booking.check_in_time|time:"H:i" }}
+            </b>
+          </div>
+
+          <div>
+            <small>Ngày trả phòng</small>
+
+            <b>
+              {{ booking.check_out|date:"d/m/Y" }}
+              – {{ booking.check_out_time|time:"H:i" }}
+            </b>
+          </div>
+
+          <div>
+            <small>Thời gian tạo đơn</small>
+
+            <b>
+              {{ booking.created_at|date:"d/m/Y H:i:s" }}
+            </b>
+          </div>
+
+          <div>
+            <small>Số đêm lưu trú</small>
+            <b>{{ nights }} đêm</b>
+          </div>
+
+          <div>
+            <small>Số lượng phòng</small>
+            <b>{{ booking.room_quantity }} phòng</b>
+          </div>
+
+          <div>
+            <small>Số lượng khách</small>
+            <b>{{ booking.guest_count }} khách</b>
+          </div>
+
+          <div>
+            <small>Tổng tiền</small>
+
+            <b class="booking-total-price">
+              {{ booking.total_price|vnd }}
+            </b>
+          </div>
+
+          <div>
+            <small>Trạng thái thanh toán</small>
+
+            <b>
+              {{ booking.get_payment_status_display }}
+            </b>
+          </div>
+
+          {% if booking.status == 'CANCELLED' %}
+            <div>
+              <small>Hoàn tiền</small>
+              <b>{{ booking.refund_amount|vnd }} ({{ booking.get_refund_status_display }})</b>
+            </div>
+            <div>
+              <small>Thời điểm hủy</small>
+              <b>{{ booking.cancelled_at|date:"d/m/Y H:i" }}</b>
+            </div>
+          {% endif %}
+
+        </div>
+
       </div>
-      <div>
-        <small>Ảnh CCCD mặt sau</small>
-        {% if booking.id_card_back_image %}<a href="{{ booking.id_card_back_image.url }}" target="_blank">Xem ảnh đã tải lên</a>{% else %}<b>Chưa có</b>{% endif %}
+
+    </section>
+
+    <!-- CỘT PHẢI: THANH TOÁN & QR -->
+
+    <aside class="booking-panel qr-box">
+
+      {% if booking.status == 'CHECKED_IN' %}
+        <div class="booking-success" style="margin-bottom:20px;">
+          <strong>Bạn đang lưu trú</strong>
+          <span>Sau khi rời phòng, hãy xác nhận check-out để hoàn tất lưu trú.</span>
+          <form method="post" action="{% url 'customer-checkout' booking.pk %}" style="margin-top:12px;">
+            {% csrf_token %}
+            <button class="customer-button" type="submit">
+              Xác nhận check-out
+            </button>
+          </form>
+        </div>
+      {% elif booking.status == 'CHECKED_OUT' %}
+        <div class="booking-success" style="margin-bottom:20px;">
+          <strong>Đã check-out</strong>
+          <span>Booking đã hoàn tất lưu trú. Bạn có thể gửi đánh giá phòng.</span>
+        </div>
+      {% endif %}
+
+      {% if booking.status == 'CONFIRMED' or booking.status == 'CHECKED_IN' or booking.status == 'CHECKED_OUT' %}
+        <div class="booking-success" style="margin-bottom:20px;">
+          <strong>Hỗ trợ riêng cho đơn {{ booking.booking_code }}</strong>
+          <span>Trao đổi trực tiếp với lễ tân về toàn bộ phòng trong đơn này.</span>
+          <button
+            class="customer-button"
+            type="button"
+            style="margin-top:12px;"
+            onclick="document.getElementById('toggleChatBtn').click()"
+          >
+            Mở chat hỗ trợ
+          </button>
+        </div>
+      {% endif %}
+
+      {% if booking.status == 'CHECKED_OUT' and review_room_type_id %}
+        <div class="booking-success" style="margin-bottom:20px;">
+          <strong>Chia sẻ trải nghiệm của bạn</strong>
+          <span>Đánh giá và bình luận về phòng bạn đã sử dụng.</span>
+          <a
+            class="customer-button secondary"
+            style="margin-top:12px;"
+            href="{% url 'room-review' booking.pk review_room_type_id %}"
+          >
+            Viết/chỉnh sửa đánh giá
+          </a>
+        </div>
+      {% elif booking.status == 'CHECKED_IN' %}
+        <div class="booking-success" style="margin-bottom:20px;">
+          <strong>Đánh giá phòng</strong>
+          <span>Bạn có thể đánh giá sau khi hoàn tất check-out.</span>
+        </div>
+      {% endif %}
+
+      {% if booking.payment_status != 'PAID' %}
+
+        <a
+          class="customer-button"
+          href="{% url 'booking-payment' booking.pk %}"
+        >
+          Thanh toán online
+        </a>
+
+      {% else %}
+
+        <a
+          class="customer-button secondary"
+          href="{% url 'booking-invoice' booking.pk %}"
+        >
+          Tải hóa đơn PDF
+        </a>
+
+      {% endif %}
+
+      {% if cancellation %}
+        <button class="customer-button cancel-button" type="button" onclick="document.getElementById('cancelModal').classList.add('open')">
+          Hủy đặt phòng
+        </button>
+      {% endif %}
+
+      <h2>Phiếu xác nhận đặt phòng</h2>
+
+      {% if booking.status == 'CONFIRMED' or booking.status == 'CHECKED_IN' %}
+
+        <img
+          class="checkin-qr-image"
+          src="{% url 'booking-qr' booking.pk %}"
+          alt="QR {{ booking.booking_code }}"
+        >
+
+        <p class="customer-subtitle">
+          Xuất trình mã QR này cho lễ tân khi nhận phòng.
+        </p>
+
+        <div class="qr-actions">
+
+          <a
+            class="customer-button"
+            href="{% url 'booking-qr' booking.pk %}?download=1"
+          >
+            Tải mã QR
+          </a>
+
+          <button
+            class="customer-button secondary"
+            type="button"
+            onclick="window.print()"
+          >
+            In phiếu
+          </button>
+
+        </div>
+
+      {% elif booking.status == 'PENDING' %}
+
+        <p class="customer-subtitle">
+          Mã QR sẽ được cấp sau khi đơn đặt phòng được xác nhận.
+        </p>
+
+      {% else %}
+
+        <p class="customer-subtitle">
+          Đơn không còn ở trạng thái có thể sử dụng mã QR nhận phòng.
+        </p>
+
+      {% endif %}
+
+    </aside>
+
+  </div>
+
+  {% if cancellation %}
+    <div class="cancel-modal" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
+      <div class="cancel-dialog">
+        <h2 id="cancelTitle">Xác nhận hủy đặt phòng</h2>
+        <p>Vui lòng kiểm tra chính sách hoàn tiền trước khi xác nhận.</p>
+        <div class="cancel-summary">
+          <div><small>Mã đặt phòng</small><b>{{ booking.booking_code }}</b></div>
+          <div><small>Nhận phòng</small><b>{{ booking.check_in|date:"d/m/Y" }} {{ booking.check_in_time|time:"H:i" }}</b></div>
+          <div><small>Đã thanh toán</small><b>{{ cancellation.paid_amount|vnd }}</b></div>
+          <div><small>Còn trước check-in</small><b>{{ cancellation.remaining_text }}</b></div>
+          <div><small>Tỷ lệ hoàn</small><b>{{ cancellation.rate }}%</b></div>
+          <div><small>Số tiền không hoàn</small><b>{{ cancellation.non_refund_amount|vnd }}</b></div>
+        </div>
+        <p class="cancel-refund">Được hoàn: <strong>{{ cancellation.refund_amount|vnd }}</strong></p>
+        <form method="post" action="{% url 'customer-cancel-booking' booking.pk %}">
+          {% csrf_token %}
+          <label for="cancelReason">Lý do hủy phòng (không bắt buộc)</label>
+          <textarea id="cancelReason" name="reason" rows="3" maxlength="2000"></textarea>
+          <div class="cancel-actions">
+            <button class="customer-button cancel-button" type="submit">Xác nhận hủy phòng</button>
+            <button class="customer-button secondary" type="button" onclick="document.getElementById('cancelModal').classList.remove('open')">Quay lại</button>
+          </div>
+        </form>
       </div>
     </div>
-    <h2>Thông tin lưu trú</h2>
-    <div class="detail-list">
-      <div><small>Hạng phòng</small><b>{{ booking.room_type }}</b></div>
-      <div>
-        <small>Số phòng</small
-        ><b>{% for assignment in booking.room_assignments.all %}{{ assignment.room.number }}{% if not forloop.last %}, {% endif %}{% empty %}{{ booking.room.number|default:"Chưa được gán" }}{% endfor %}</b>
-      </div>
-      <div>
-        <small>Check-in</small><b>{{ booking.check_in|date:"d/m/Y" }} - {{ booking.check_in_time|time:"H:i" }}</b>
-      </div>
-      <div>
-        <small>Check-out</small><b>{{ booking.check_out|date:"d/m/Y" }} - {{ booking.check_out_time|time:"H:i" }}</b>
-      </div>
-      <div>
-        <small>Thời gian đặt đơn</small>
-        <b>{{ booking.created_at|date:"d/m/Y H:i:s" }}</b>
-      </div>
-      <div><small>Số đêm</small><b>{{ nights }}</b></div>
-      <div><small>Số lượng phòng</small><b>{{ booking.room_quantity }}</b></div>
-      <div>
-        <small>Tổng tiền</small><b>{{ booking.total_price|vnd }}</b>
-      </div>
-      <div>
-        <small>Thanh toán</small><b>{{ booking.get_payment_status_display }}</b>
-      </div>
-    </div>
-  </section>
-  <aside class="booking-panel qr-box">
-    {% if booking.payment_status != 'PAID' %}<a class="customer-button" href="{% url 'booking-payment' booking.pk %}">Thanh toán online</a>{% else %}<a class="customer-button secondary" href="{% url 'booking-invoice' booking.pk %}">Tải hóa đơn PDF</a>{% endif %}
-    <h2>Phiếu xác nhận đặt phòng</h2>
-    {% if booking.status == 'CONFIRMED' or booking.status == 'CHECKED_IN' %}<img
-      class="checkin-qr-image"
-      src="{% url 'booking-qr' booking.pk %}"
-      alt="QR {{ booking.booking_code }}"
-    />
-    <p class="customer-subtitle">Mở phiếu này và đưa QR cho lễ tân khi nhận phòng.</p>
-    <div class="qr-actions">
-      <a
-        class="customer-button"
-        href="{% url 'booking-qr' booking.pk %}?download=1"
-        >Tải mã QR</a
-      ><button
-        class="customer-button secondary"
-        type="button"
-        onclick="window.print()"
-      >
-        In vé
-      </button>
-    </div>
-    {% elif booking.status == 'PENDING' %}
-    <p class="customer-subtitle">
-      Mã QR sẽ được cấp sau khi đơn được xác nhận.
-    </p>
-    {% else %}
-    <p class="customer-subtitle">Đơn đã hủy, mã check-in không còn hiệu lực.</p>
-    {% endif %}
-  </aside>
+  {% endif %}
+
 </div>
+
 {% endblock %}

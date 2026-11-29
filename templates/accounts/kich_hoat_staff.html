@@ -1,0 +1,436 @@
+{% extends "accounts/nen_khach_hang.html" %}
+
+{% block customer_title %}
+Xác nhận tài khoản nhân viên
+{% endblock %}
+
+{% block customer_content %}
+
+<style>
+    /* ==========================================
+       KHUNG XÁC NHẬN
+    ========================================== */
+
+    .staff-activation-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 65vh;
+        padding: 40px 16px;
+    }
+
+    .staff-activation-card {
+        width: 100%;
+        max-width: 500px;
+        padding: 36px;
+        background: #ffffff;
+        border: 1px solid #e5e2db;
+        border-radius: 6px;
+        box-shadow: 0 12px 36px rgba(20, 43, 55, 0.07);
+    }
+
+    .activation-brand {
+        text-align: center;
+        margin-bottom: 28px;
+    }
+
+    .activation-brand h2 {
+        margin: 0;
+        color: #193c4b;
+        font-family: Georgia, serif;
+        font-size: 28px;
+        letter-spacing: 2px;
+    }
+
+    .activation-brand p {
+        margin-top: 8px;
+        color: #b18a4e;
+        font-size: 11px;
+        letter-spacing: 3px;
+    }
+
+    .activation-divider {
+        width: 65px;
+        height: 2px;
+        margin: 20px auto;
+        background: #c6a46b;
+    }
+
+    .activation-title {
+        margin: 0 0 16px;
+        color: #193c4b;
+        font-family: Georgia, serif;
+        font-size: 25px;
+        font-weight: normal;
+        text-align: center;
+    }
+
+    .activation-description {
+        color: #64748b;
+        font-size: 14px;
+        line-height: 1.8;
+        text-align: center;
+    }
+
+    /* ==========================================
+       THÔNG TIN TÀI KHOẢN
+    ========================================== */
+
+    .staff-account-info {
+        margin: 24px 0;
+        padding: 20px;
+        background: #f8faf9;
+        border: 1px solid #e2eae7;
+        border-radius: 5px;
+    }
+
+    .staff-info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 12px 0;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .staff-info-row:last-child {
+        border-bottom: none;
+    }
+
+    .staff-info-row span {
+        color: #74808d;
+        font-size: 13px;
+    }
+
+    .staff-info-row strong {
+        color: #243746;
+        font-size: 14px;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    /* ==========================================
+       THÔNG BÁO MẬT KHẨU
+    ========================================== */
+
+    .staff-password-note {
+        margin-top: 15px;
+        padding: 13px 15px;
+        background: #fffaf0;
+        border-left: 3px solid #c6a46b;
+        border-radius: 3px;
+        color: #795d30;
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+    /* ==========================================
+       NÚT XÁC NHẬN
+    ========================================== */
+
+    .staff-confirm-button {
+        display: block;
+        width: 100%;
+        padding: 15px 20px;
+        background: #193c4b;
+        border: 1px solid #193c4b;
+        border-radius: 4px;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .staff-confirm-button:hover {
+        background: #28576a;
+    }
+
+    .activation-note {
+        margin-top: 18px;
+        color: #84909a;
+        font-size: 12px;
+        line-height: 1.7;
+        text-align: center;
+    }
+
+    /* ==========================================
+       LIÊN KẾT HẾT HẠN
+    ========================================== */
+
+    .activation-error {
+        padding: 16px;
+        margin: 20px 0;
+        background: #fff4f1;
+        border-left: 3px solid #d98775;
+        color: #9b5045;
+        font-size: 14px;
+        line-height: 1.8;
+    }
+
+    .activation-back-link {
+        display: block;
+        margin-top: 20px;
+        color: #193c4b;
+        font-size: 13px;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .activation-back-link:hover {
+        text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+        .staff-activation-card {
+            padding: 24px 18px;
+        }
+
+        .activation-title {
+            font-size: 22px;
+        }
+
+        .staff-info-row {
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .staff-info-row strong {
+            text-align: left;
+        }
+    }
+</style>
+
+
+<div class="staff-activation-wrapper">
+
+    <div class="staff-activation-card">
+
+        <!-- ======================================
+             THƯƠNG HIỆU LUMINA HOTEL
+        ====================================== -->
+
+        <div class="activation-brand">
+
+            <h2>LUMINA HOTEL</h2>
+
+            <p>STAFF ACCOUNT VERIFICATION</p>
+
+            <div class="activation-divider"></div>
+
+        </div>
+
+
+        {% if valid_link %}
+
+            <!-- ======================================
+                 LIÊN KẾT XÁC NHẬN HỢP LỆ
+            ====================================== -->
+
+            <h1 class="activation-title">
+                Xác nhận tài khoản nhân viên
+            </h1>
+
+            <p class="activation-description">
+
+                Xin chào
+                <strong>
+                    {{ staff_user.full_name|default:staff_user.username }}
+                </strong>!
+
+                <br>
+
+                Quản trị viên Lumina Hotel đã cấp tài khoản
+                nhân viên cho bạn.
+
+                <br>
+
+                Vui lòng kiểm tra thông tin đăng nhập
+                và xác nhận đã nhận được tài khoản.
+
+            </p>
+
+
+            <!-- ======================================
+                 THÔNG TIN NHÂN VIÊN
+            ====================================== -->
+
+            <div class="staff-account-info">
+
+                <!-- HỌ VÀ TÊN -->
+
+                <div class="staff-info-row">
+
+                    <span>
+                        Họ và tên
+                    </span>
+
+                    <strong>
+                        {{ staff_user.full_name|default:"Chưa cập nhật" }}
+                    </strong>
+
+                </div>
+
+
+                <!-- TÊN ĐĂNG NHẬP -->
+
+                <div class="staff-info-row">
+
+                    <span>
+                        Tên đăng nhập
+                    </span>
+
+                    <strong>
+                        {{ staff_user.username }}
+                    </strong>
+
+                </div>
+
+
+                <!-- EMAIL -->
+
+                <div class="staff-info-row">
+
+                    <span>
+                        Email
+                    </span>
+
+                    <strong>
+                        {{ staff_user.email }}
+                    </strong>
+
+                </div>
+
+
+                <!-- MẬT KHẨU -->
+
+                <div class="staff-info-row">
+
+                    <span>
+                        Mật khẩu
+                    </span>
+
+                    <strong>
+                        Xem trong email Admin đã gửi
+                    </strong>
+
+                </div>
+
+
+                <!-- VAI TRÒ -->
+
+                <div class="staff-info-row">
+
+                    <span>
+                        Vai trò
+                    </span>
+
+                    <strong>
+                        Nhân viên Lumina Hotel
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- ======================================
+                 HƯỚNG DẪN MẬT KHẨU
+            ====================================== -->
+
+            <div class="staff-password-note">
+
+                <strong>Lưu ý về mật khẩu:</strong>
+
+                <br>
+
+                Tên đăng nhập và mật khẩu ban đầu
+                đã được Lumina Hotel gửi đến email
+                của bạn.
+
+                <br>
+
+                Vui lòng sử dụng đúng thông tin này
+                để đăng nhập sau khi xác nhận tài khoản.
+
+            </div>
+
+
+            <!-- ======================================
+                 NÚT XÁC NHẬN TÀI KHOẢN
+            ====================================== -->
+
+            <form method="post" style="margin-top: 25px;">
+
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="staff-confirm-button"
+                >
+                    ✓ Xác nhận đã nhận tài khoản
+                </button>
+
+            </form>
+
+
+            <!-- ======================================
+                 THÔNG BÁO SAU XÁC NHẬN
+            ====================================== -->
+
+            <p class="activation-note">
+
+                Khi bạn nhấn xác nhận, hệ thống sẽ
+                ghi nhận ngày giờ xác nhận
+                và kích hoạt tài khoản nhân viên.
+
+                <br>
+
+                Sau đó, bạn có thể đăng nhập bằng
+                tên đăng nhập và mật khẩu
+                Admin đã cấp trong email.
+
+                <br>
+
+                Vui lòng bảo mật thông tin đăng nhập
+                của mình.
+
+            </p>
+
+
+        {% else %}
+
+            <!-- ======================================
+                 LIÊN KẾT KHÔNG HỢP LỆ
+            ====================================== -->
+
+            <h1 class="activation-title">
+                Liên kết không hợp lệ
+            </h1>
+
+            <div class="activation-error">
+
+                Liên kết xác nhận tài khoản đã hết hạn,
+                đã được sử dụng hoặc không còn hợp lệ.
+
+                <br>
+
+                Vui lòng liên hệ Quản trị viên Lumina Hotel
+                để được gửi lại email xác nhận.
+
+            </div>
+
+            <a
+                href="{% url 'staff-login' %}"
+                class="activation-back-link"
+            >
+                ← Quay lại trang đăng nhập nhân viên
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

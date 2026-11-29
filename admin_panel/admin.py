@@ -16,16 +16,21 @@ from .models import (
     RoomPrice,
     RoomType,
     Service,
+    Villa,
+    VillaImage,
     compress_image,
 )
 
 
 class MultipleFileInput(forms.ClearableFileInput):
+    """Lớp MultipleFileInput, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     allow_multiple_selected = True
 
 
 class MultipleImageField(forms.FileField):
+    """Lớp MultipleImageField, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     def clean(self, data, initial=None):
+        """View clean, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         if not data:
             return []
         if not isinstance(data, (list, tuple)):
@@ -45,6 +50,7 @@ class MultipleImageField(forms.FileField):
 
 
 class RoomTypeAdminForm(forms.ModelForm):
+    """Lớp RoomTypeAdminForm, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     gallery_images = MultipleImageField(
         label="Ảnh gallery",
         required=False,
@@ -52,10 +58,12 @@ class RoomTypeAdminForm(forms.ModelForm):
     )
 
     class Meta:
+        """Lớp Meta, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
         model = RoomType
         fields = "__all__"
 
     def clean_gallery_images(self):
+        """View clean gallery images, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         images = self.cleaned_data.get("gallery_images", [])
         for image in images:
             if image.size > 20 * 1024 * 1024:
@@ -63,11 +71,13 @@ class RoomTypeAdminForm(forms.ModelForm):
         return images
 
     class Media:
+        """Lớp Media, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
         js = ("admin/room_gallery_preview.js",)
 
 
 @admin.register(RoomType)
 class RoomTypeAdmin(admin.ModelAdmin):
+    """Lớp RoomTypeAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     form = RoomTypeAdminForm
     actions = ("approve_selected_room_types",)
     list_display = (
@@ -84,6 +94,7 @@ class RoomTypeAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         # Lưu loại phòng trước để trạng thái bảo trì có hiệu lực trong CSDL.
+        """View save model, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         if obj.image_url:
             obj.image_url = compress_image(obj.image_url)
         super().save_model(request, obj, form, change)
@@ -102,6 +113,7 @@ class RoomTypeAdmin(admin.ModelAdmin):
 
     @admin.action(description="Duyệt tất cả loại phòng đã chọn")
     def approve_selected_room_types(self, request, queryset):
+        """View approve selected room types, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         pending = queryset.filter(listing_status=RoomType.ListingStatus.PENDING)
         approved_count = pending.update(
             listing_status=RoomType.ListingStatus.PUBLISHED,
@@ -123,6 +135,7 @@ class RoomTypeAdmin(admin.ModelAdmin):
 
 @admin.register(Room)
 class RoomAdmin(admin.ModelAdmin):
+    """Lớp RoomAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = (
         "number",
         "room_type",
@@ -138,15 +151,13 @@ class RoomAdmin(admin.ModelAdmin):
 
     def get_queryset(self, request):
         # Đồng bộ trạng thái phòng hôm nay dựa trên booking đang hiệu lực.
+        """View get queryset, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         today = date.today()
-        active_bookings = (
-            Booking.objects.filter(
-                room__isnull=False,
-                check_in__lte=today,
-                check_out__gt=today,
-            )
-            .exclude(status=Booking.Status.CANCELLED)
-        )
+        active_bookings = Booking.objects.filter(
+            room__isnull=False,
+            check_in__lte=today,
+            check_out__gt=today,
+        ).exclude(status=Booking.Status.CANCELLED)
         occupied_room_ids = set(
             active_bookings.filter(status=Booking.Status.CHECKED_IN).values_list(
                 "room_id", flat=True
@@ -175,6 +186,7 @@ class RoomAdmin(admin.ModelAdmin):
         return super().get_queryset(request)
 
     def _today_booking(self, obj):
+        """Hàm hỗ trợ today booking, phục vụ xử lý nội bộ cho module."""
         return (
             obj.bookings.filter(
                 check_in__lte=date.today(),
@@ -187,17 +199,23 @@ class RoomAdmin(admin.ModelAdmin):
 
     @admin.display(description="Trạng thái hôm nay")
     def availability_today(self, obj):
+        """View availability today, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         if obj.status == Room.Status.MAINTENANCE:
-            return format_html('<span style="color:#a66b00;font-weight:700">● Đang sửa</span>')
+            return format_html(
+                '<span style="color:#a66b00;font-weight:700">● Đang sửa</span>'
+            )
         if self._today_booking(obj) or obj.status in (
             Room.Status.BOOKED,
             Room.Status.OCCUPIED,
         ):
-            return format_html('<span style="color:#c43d32;font-weight:700">● Đã đặt</span>')
+            return format_html(
+                '<span style="color:#c43d32;font-weight:700">● Đã đặt</span>'
+            )
         return format_html('<span style="color:#2378b5;font-weight:700">● Trống</span>')
 
     @admin.display(description="Booking / thời gian đặt")
     def booking_periods(self, obj):
+        """View booking periods, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
         bookings = obj.bookings.exclude(status="CANCELLED").order_by("check_in")[:3]
         if not bookings:
             return "-"
@@ -217,6 +235,7 @@ class RoomAdmin(admin.ModelAdmin):
 
 @admin.register(RoomImage)
 class RoomImageAdmin(admin.ModelAdmin):
+    """Lớp RoomImageAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = ("room_type", "image", "uploaded_at")
     list_filter = ("room_type",)
     autocomplete_fields = ("room_type",)
@@ -224,6 +243,7 @@ class RoomImageAdmin(admin.ModelAdmin):
 
 @admin.register(RoomPrice)
 class RoomPriceAdmin(admin.ModelAdmin):
+    """Lớp RoomPriceAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = ("room_type", "price", "unit", "valid_from", "valid_to", "is_active")
     list_filter = ("unit", "is_active", "room_type")
     autocomplete_fields = ("room_type",)
@@ -231,6 +251,7 @@ class RoomPriceAdmin(admin.ModelAdmin):
 
 @admin.register(Amenity)
 class AmenityAdmin(admin.ModelAdmin):
+    """Lớp AmenityAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = ("name", "description", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name",)
@@ -238,13 +259,75 @@ class AmenityAdmin(admin.ModelAdmin):
 
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
+    """Lớp ServiceAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = ("name", "price", "unit", "is_active")
     list_filter = ("is_active",)
     search_fields = ("name",)
 
 
+class VillaAdminForm(forms.ModelForm):
+    """Lớp VillaAdminForm, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+    gallery_images = MultipleImageField(
+        label="Ảnh gallery",
+        required=False,
+        widget=MultipleFileInput(attrs={"multiple": True, "accept": "image/*"}),
+    )
+
+    class Meta:
+        """Lớp Meta, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+        model = Villa
+        fields = "__all__"
+
+    def clean_gallery_images(self):
+        """View clean gallery images, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
+        images = self.cleaned_data.get("gallery_images", [])
+        for image in images:
+            if image.size > 20 * 1024 * 1024:
+                raise forms.ValidationError("Mỗi ảnh không được vượt quá 20MB.")
+        return images
+
+
+@admin.register(Villa)
+class VillaAdmin(admin.ModelAdmin):
+    """Lớp VillaAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+    form = VillaAdminForm
+    list_display = (
+        "name",
+        "code",
+        "room_count",
+        "double_room_count",
+        "single_room_count",
+        "max_guests",
+        "is_active",
+    )
+    list_filter = ("is_active",)
+    search_fields = ("name", "code")
+    inlines = ()
+
+    def save_model(self, request, obj, form, change):
+        """View save model, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
+        if obj.image:
+            obj.image = compress_image(obj.image)
+        super().save_model(request, obj, form, change)
+        for image in form.cleaned_data.get("gallery_images", []):
+            VillaImage.objects.create(villa=obj, image=image)
+
+    class Media:
+        """Lớp Media, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+        js = ("admin/room_gallery_preview.js",)
+
+
+@admin.register(VillaImage)
+class VillaImageAdmin(admin.ModelAdmin):
+    """Lớp VillaImageAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+    list_display = ("villa", "image", "uploaded_at")
+    list_filter = ("villa",)
+    autocomplete_fields = ("villa",)
+
+
 @admin.register(ActivityLog)
 class ActivityLogAdmin(admin.ModelAdmin):
+    """Lớp ActivityLogAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
     list_display = ("action", "actor", "level", "created_at")
     list_filter = ("level", "created_at")
     search_fields = ("action", "actor__full_name")

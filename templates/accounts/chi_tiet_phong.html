@@ -1,238 +1,1455 @@
-{% extends "accounts/nen_khach_hang.html" %} {% load tien_te %} {% block customer_title %}{{
-room.room_type.name }}{% endblock %} {% block customer_content %}
+
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+
+{% block customer_title %}
+{{ room.room_type.name }}
+{% endblock %}
+
+{% block customer_content %}
+
 <style>
-  .gallery-main {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: #eef2ef;
+/* ========================================
+   LUMINA HOTEL — ROOM DETAIL
+   EMERALD & CHAMPAGNE
+======================================== */
+
+.rd-page {
+  --rd-ink: #203b36;
+  --rd-teal: #0b766b;
+  --rd-teal-dark: #075a52;
+  --rd-muted: #71857f;
+  --rd-line: #e2ebe7;
+  --rd-gold: #c8a66b;
+  --rd-paper: #f6f9f7;
+  color: var(--rd-ink);
+}
+
+.rd-page * {
+  box-sizing: border-box;
+}
+
+.rd-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 25px;
+  color: var(--rd-muted);
+  font-size: 12px;
+}
+
+.rd-breadcrumb a {
+  color: var(--rd-teal);
+  text-decoration: none;
+}
+
+.rd-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.rd-heading h1 {
+  margin: 0 0 10px;
+  color: var(--rd-ink);
+  font: normal 40px Georgia, serif;
+  letter-spacing: -.6px;
+}
+
+.rd-heading p {
+  margin: 0;
+  color: var(--rd-muted);
+  font-size: 13px;
+}
+
+/* STATUS */
+
+.rd-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  border-radius: 30px;
+  background: #e5f5eb;
+  color: #18724f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.rd-badge.warning {
+  background: #fff2dd;
+  color: #96651f;
+}
+
+/* LAYOUT */
+
+.rd-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1.4fr) minmax(340px,.8fr);
+  align-items: start;
+  gap: 28px;
+}
+
+.rd-main {
+  min-width: 0;
+}
+
+.rd-card {
+  margin-bottom: 24px;
+  padding: 27px;
+  border: 1px solid var(--rd-line);
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(22,61,56,.06);
+}
+
+.rd-card h2 {
+  margin: 0 0 20px;
+  color: var(--rd-ink);
+  font: normal 26px Georgia, serif;
+}
+
+.rd-reviews {
+  overflow: hidden;
+}
+
+.rd-review-summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: -4px 0 22px;
+  padding: 18px;
+  border: 1px solid #eadfc9;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffaf0, #f8fcf9);
+}
+
+.rd-review-score {
+  color: var(--rd-ink);
+  font: 700 31px Georgia, serif;
+}
+
+.rd-review-score small {
+  display: block;
+  margin-top: 3px;
+  color: var(--rd-muted);
+  font: 11px "DM Sans", Arial, sans-serif;
+}
+
+.rd-stars {
+  color: #c49342;
+  letter-spacing: 2px;
+  font-size: 17px;
+}
+
+.rd-review-summary p {
+  margin: 4px 0 0;
+  color: var(--rd-muted);
+  font-size: 12px;
+}
+
+.rd-review-list {
+  display: grid;
+  gap: 12px;
+}
+
+.rd-review-item {
+  padding: 17px 18px;
+  border: 1px solid var(--rd-line);
+  border-radius: 14px;
+  background: #fbfdfc;
+}
+
+.rd-review-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.rd-review-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 50%;
+  background: #dcefe5;
+  color: var(--rd-teal);
+  font-weight: 800;
+}
+
+.rd-review-author {
+  color: var(--rd-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.rd-review-date {
+  display: block;
+  margin-top: 3px;
+  color: var(--rd-muted);
+  font-size: 10px;
+}
+
+.rd-review-rating {
+  margin-left: auto;
+  text-align: right;
+}
+
+.rd-review-comment {
+  margin: 14px 0 0 47px;
+  color: #4b665e;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.rd-review-empty {
+  padding: 25px;
+  border: 1px dashed #cfe0d6;
+  border-radius: 14px;
+  color: var(--rd-muted);
+  text-align: center;
+}
+
+/* GALLERY */
+
+.rd-gallery {
+  overflow: hidden;
+  margin-bottom: 25px;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.rd-gallery-main {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  border-radius: 18px;
+  background: #dceae4;
+}
+
+.rd-gallery-slide {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rd-gallery-slide[hidden] {
+  display: none;
+}
+
+.rd-gallery-placeholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: linear-gradient(135deg,#e5efe9,#cddfd6);
+  color: #78958b;
+  font: italic 75px Georgia, serif;
+}
+
+.rd-gallery-prev,
+.rd-gallery-next {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.94);
+  color: var(--rd-ink);
+  font-size: 27px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 5px 18px rgba(0,0,0,.12);
+}
+
+.rd-gallery-prev {
+  left: 16px;
+}
+
+.rd-gallery-next {
+  right: 16px;
+}
+
+.rd-gallery-thumbs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 13px 0;
+}
+
+.rd-gallery-thumbs button {
+  flex: 0 0 105px;
+  width: 105px;
+  height: 74px;
+  overflow: hidden;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: #e8efeb;
+  cursor: pointer;
+  opacity: .75;
+}
+
+.rd-gallery-thumbs button.active,
+.rd-gallery-thumbs button:hover {
+  border-color: var(--rd-teal);
+  opacity: 1;
+}
+
+.rd-gallery-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ROOM SPECS */
+
+.rd-specs {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.rd-spec {
+  padding: 17px;
+  border-radius: 11px;
+  background: #f3f8f5;
+}
+
+.rd-spec small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--rd-muted);
+  font-size: 11px;
+}
+
+.rd-spec strong {
+  color: var(--rd-ink);
+  font-size: 15px;
+}
+
+.rd-description {
+  color: #526961;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* AMENITIES */
+
+.rd-amenities {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.rd-amenity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 15px;
+  border: 1px solid var(--rd-line);
+  border-radius: 10px;
+  background: #f9fcfa;
+  color: #31574c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rd-amenity-mark {
+  color: var(--rd-teal);
+  font-weight: 800;
+}
+
+/* BOOKING CARD */
+
+.rd-booking {
+  position: sticky;
+  top: 105px;
+  overflow: hidden;
+  padding: 0;
+}
+
+.rd-price-head {
+  padding: 27px;
+  background: #153e38;
+  color: #fff;
+}
+
+.rd-price-head small {
+  color: #c3dcd3;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.rd-price-head strong {
+  display: block;
+  margin: 9px 0 5px;
+  color: #fff;
+  font-size: 29px;
+  font-weight: 800;
+}
+
+.rd-price-head p {
+  margin: 0;
+  color: #d4e8df;
+  font-size: 12px;
+}
+
+.rd-booking-body {
+  padding: 27px;
+}
+
+.rd-booking-body h2 {
+  margin: 0 0 8px;
+  font: normal 26px Georgia, serif;
+}
+
+.rd-booking-intro {
+  margin: 0 0 21px;
+  color: var(--rd-muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+/* FORM */
+
+.rd-booking-form {
+  display: grid;
+  gap: 16px;
+}
+
+.rd-form-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.rd-form-field {
+  min-width: 0;
+}
+
+.rd-form-field label {
+  display: block;
+  margin-bottom: 8px;
+  color: #34574d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.rd-form-field input,
+.rd-form-field select,
+.rd-form-field textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d2e1d9;
+  border-radius: 9px;
+  outline: 0;
+  background: #fbfdfc;
+  color: var(--rd-ink);
+  font-size: 13px;
+}
+
+.rd-form-field input[type="file"] {
+  padding: 9px;
+}
+
+.rd-form-field input:focus,
+.rd-form-field select:focus,
+.rd-form-field textarea:focus {
+  border-color: var(--rd-teal);
+  box-shadow: 0 0 0 3px rgba(11,118,107,.1);
+}
+
+.rd-form-help {
+  display: block;
+  margin-top: 6px;
+  color: var(--rd-muted);
+  font-size: 11px;
+}
+
+.rd-form-error {
+  display: block;
+  margin-top: 5px;
+  color: #b53945;
+  font-size: 11px;
+}
+
+.rd-form-section {
+  padding: 15px 0;
+  border-top: 1px solid var(--rd-line);
+  border-bottom: 1px solid var(--rd-line);
+}
+
+.rd-form-section-title {
+  margin: 0 0 12px;
+  color: var(--rd-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.rd-extra-guests {
+  display: grid;
+  gap: 12px;
+}
+
+/* TOTAL */
+
+.rd-booking-total {
+  padding: 19px;
+  border: 1px solid #cde5db;
+  border-radius: 11px;
+  background: #edf8f2;
+}
+
+.rd-booking-total small {
+  display: block;
+  color: var(--rd-muted);
+  font-size: 11px;
+}
+
+.rd-booking-total strong {
+  display: block;
+  margin-top: 8px;
+  color: var(--rd-teal);
+  font-size: 19px;
+}
+
+/* BUTTON */
+
+.rd-submit {
+  width: 100%;
+  min-height: 49px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rd-teal);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rd-submit:hover {
+  background: var(--rd-teal-dark);
+}
+
+.rd-submit:disabled {
+  background: #9aaba4;
+  cursor: not-allowed;
+}
+
+/* ALERTS */
+
+.rd-alert {
+  margin-bottom: 15px;
+  padding: 16px;
+  border: 1px solid #efddb5;
+  border-radius: 10px;
+  background: #fff8e7;
+  color: #76551b;
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.rd-alert.error {
+  border-color: #f0cccc;
+  background: #fff0f0;
+  color: #9d3535;
+}
+
+.rd-alert.success {
+  border-color: #c8e6d6;
+  background: #eff9f3;
+  color: #226c4c;
+}
+
+.rd-alert p {
+  margin: 7px 0;
+}
+
+.rd-alternatives {
+  padding-left: 18px;
+}
+
+.rd-alternatives li {
+  margin: 7px 0;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:1050px) {
+  .rd-layout {
+    grid-template-columns: 1fr;
   }
-  .gallery-slide {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+
+  .rd-booking {
+    position: static;
   }
-  .gallery-prev,
-  .gallery-next {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    border: 0;
-    background: rgba(0, 0, 0, 0.55);
-    color: white;
-    font-size: 28px;
-    width: 36px;
-    height: 44px;
-    cursor: pointer;
+}
+
+@media(max-width:650px) {
+  .rd-heading {
+    flex-direction: column;
+    align-items: flex-start;
   }
-  .gallery-prev {
-    left: 10px;
+
+  .rd-heading h1 {
+    font-size: 30px;
   }
-  .gallery-next {
-    right: 10px;
+
+  .rd-specs {
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
-  .gallery-thumbs {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-top: 8px;
+
+  .rd-amenities {
+    grid-template-columns: 1fr;
   }
-  .gallery-thumbs button {
-    border: 2px solid transparent;
-    padding: 0;
-    cursor: pointer;
-    background: none;
+
+  .rd-card,
+  .rd-booking-body {
+    padding: 19px;
   }
-  .gallery-thumbs img {
-    width: 72px;
-    height: 52px;
-    object-fit: cover;
-    display: block;
+
+  .rd-price-head {
+    padding: 22px;
   }
-  .customer-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+}
 </style>
-<a class="customer-subtitle" href="{% url 'room-list' %}"
-  >← Quay lại danh sách phòng</a
->
-<div class="room-detail" style="margin-top: 20px">
-  <section class="detail-card">
-    <div class="gallery">
-      <div class="gallery-main">
-        {% if room.room_type.images.exists %}
-          {% for image in room.room_type.images.all %}
-          <img
-            class="gallery-slide"
-            src="{{ image.image.url }}"
-            alt="{{ room.room_type.name }}"
-          />
-          {% endfor %}
-        {% endif %}
-        {% if not room.room_type.images.exists %}
-          {% if room.room_type.image_url %}
-          <div
-            class="detail-image"
-            style="background-image:url('{{ room.room_type.image_url }}')"
-          ></div>
-          {% endif %}
-          {% if not room.room_type.image_url %}
-          <div class="detail-image no-image"></div>
-          {% endif %}
-        {% endif %}
-        {% if room.room_type.images.count > 1 %}<button
-          type="button"
-          class="gallery-prev"
-          aria-label="Ảnh trước"
-        >
-          ‹</button
-        ><button type="button" class="gallery-next" aria-label="Ảnh tiếp theo">
-          ›</button
-        >{% endif %}
-      </div>
-      {% if room.room_type.images.count > 1 %}
-      <div class="gallery-thumbs">
-        {% for image in room.room_type.images.all %}<button
-          type="button"
-          data-index="{{ forloop.counter0 }}"
-        >
-          <img
-            src="{{ image.image.url }}"
-            alt="Ảnh {{ forloop.counter }}"
-          /></button
-        >{% endfor %}
-      </div>
-      {% endif %}
-    </div>
-    <p class="customer-kicker">ROOM {{ room.number }}</p>
-    <h1>{{ room.room_type.name }}</h1>
-    <div class="room-meta">
-      <span>⌂ Tầng {{ room.floor }}</span
-      ><span>♙ Tối đa {{ room.room_type.max_guests }} khách</span
-      ><span>◫ {{ room.room_type.area_sqm }}m²</span>
-    </div>
-    {% if room.room_type.is_under_maintenance %}
-    <p class="availability-none">Hạng phòng đang được sửa chữa.</p>
-    {% else %}<p>{% if room.is_available %}Phòng {{ room.number }} đang trống{% else %}Phòng {{ room.number }} không trống theo ngày đã chọn{% endif %}</p>{% endif %}
-    <p class="customer-subtitle">
-      {{ room.room_type.description|default:"Một không gian nghỉ dưỡng tinh tế với đầy đủ tiện nghi cho kỳ nghỉ của bạn." }}
-    </p>
-    <div class="amenities">
-      {% for amenity in room.room_type.amenities.all %}<span class="amenity"
-        >✓ {{ amenity.name }}</span
-      >{% empty %}<span class="amenity">✓ Tiện nghi tiêu chuẩn Lumina</span>{% endfor %}
-    </div>
-  </section>
-  <aside class="detail-card">
-    <div class="booking-summary">
-      <b
-        >{% if price %}{{ price.price|vnd }}{% else %}Liên hệ{% endif %}</b
-      ><span>Giá tham khảo mỗi đêm</span>
-    </div>
-    <h2>Gửi yêu cầu đặt phòng</h2>
-    {% if customer_user %}{% if room.room_type.is_under_maintenance %}
-    <button class="customer-button" type="button" disabled>Đang sửa chữa</button>
-    {% elif room.is_available %}
-    <form class="booking-form" method="post" enctype="multipart/form-data">
-      {% csrf_token %}{% if form.non_field_errors %}
-      <ul class="form-errors">
-        {{ form.non_field_errors }}
-      </ul>
-      {% endif %}{% for field in form %}
-      <p>
-        <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-        {% for error in field.errors %}<small class="form-errors"
-          >{{ error }}</small
-        >{% endfor %}
+
+<div class="rd-page">
+
+  <!-- ĐƯỜNG DẪN -->
+
+  <nav class="rd-breadcrumb" aria-label="Đường dẫn">
+    <a href="{% url 'customer-home' %}">Trang chủ</a>
+    <span>/</span>
+    <a href="{% url 'room-list' %}">Danh sách phòng</a>
+    <span>/</span>
+    <span>{{ room.room_type.name }}</span>
+  </nav>
+
+  <!-- TIÊU ĐỀ -->
+
+  <div class="rd-heading">
+
+    <div>
+      <p class="customer-kicker">
+        LUMINA HOTEL · ROOM DETAILS
       </p>
-      {% endfor %}
-      {% if price %}
-      <div class="booking-total" data-price="{{ price.price }}">
-        <span>Tổng tạm tính</span>
-        <strong id="booking-total-value">Chọn ngày nhận và trả phòng</strong>
+
+      <h1>{{ room.room_type.name }}</h1>
+
+      <p>
+        Phòng {{ room.number }} · Tầng {{ room.floor }}
+      </p>
+    </div>
+
+    {% if room.room_type.is_under_maintenance %}
+      <span class="rd-badge warning">Đang bảo trì</span>
+
+    {% elif room.is_available %}
+      <span class="rd-badge">Phòng đang trống</span>
+
+    {% else %}
+      <span class="rd-badge warning">
+        Không trống theo ngày đã chọn
+      </span>
+    {% endif %}
+
+  </div>
+
+  <div class="rd-layout">
+
+    <!-- CỘT TRÁI -->
+
+    <div class="rd-main">
+
+      <!-- THƯ VIỆN ẢNH -->
+
+      <section class="rd-gallery">
+
+        <div class="rd-gallery-main">
+
+          {% for image in room.room_type.images.all %}
+
+            <img
+              class="rd-gallery-slide"
+              src="{{ image.image.url }}"
+              alt="{{ room.room_type.name }} - Ảnh {{ forloop.counter }}"
+              {% if not forloop.first %}hidden{% endif %}
+            >
+
+          {% empty %}
+
+            {% if room.room_type.image_url %}
+
+              <img
+                class="rd-gallery-slide"
+                src="{{ room.room_type.image_url }}"
+                alt="{{ room.room_type.name }}"
+              >
+
+            {% else %}
+
+              <div class="rd-gallery-placeholder">L</div>
+
+            {% endif %}
+
+          {% endfor %}
+
+          {% if room.room_type.images.count > 1 %}
+
+            <button
+              type="button"
+              class="rd-gallery-prev"
+              aria-label="Ảnh trước"
+            >‹</button>
+
+            <button
+              type="button"
+              class="rd-gallery-next"
+              aria-label="Ảnh tiếp theo"
+            >›</button>
+
+          {% endif %}
+
+        </div>
+
+        {% if room.room_type.images.count > 1 %}
+
+          <div class="rd-gallery-thumbs">
+
+            {% for image in room.room_type.images.all %}
+
+              <button
+                type="button"
+                data-index="{{ forloop.counter0 }}"
+                aria-label="Xem ảnh {{ forloop.counter }}"
+                {% if forloop.first %}class="active"{% endif %}
+              >
+
+                <img
+                  src="{{ image.image.url }}"
+                  alt="Ảnh {{ forloop.counter }}"
+                >
+
+              </button>
+
+            {% endfor %}
+
+          </div>
+
+        {% endif %}
+
+      </section>
+
+      <!-- THÔNG TIN PHÒNG -->
+
+      <section class="rd-card">
+
+        <h2>Thông tin phòng</h2>
+
+        <div class="rd-specs">
+
+          <div class="rd-spec">
+            <small>Số phòng</small>
+            <strong>{{ room.number }}</strong>
+          </div>
+
+          <div class="rd-spec">
+            <small>Tầng</small>
+            <strong>{{ room.floor }}</strong>
+          </div>
+
+          <div class="rd-spec">
+            <small>Sức chứa</small>
+            <strong>{{ room.room_type.max_guests }} khách</strong>
+          </div>
+
+          <div class="rd-spec">
+            <small>Diện tích</small>
+            <strong>{{ room.room_type.area_sqm }} m²</strong>
+          </div>
+
+          <div class="rd-spec">
+            <small>Hạng phòng</small>
+            <strong>{{ room.room_type.name }}</strong>
+          </div>
+
+          <div class="rd-spec">
+            <small>Tình trạng</small>
+            <strong>
+              {% if room.room_type.is_under_maintenance %}
+                Bảo trì
+              {% elif room.is_available %}
+                Còn phòng
+              {% else %}
+                Không trống
+              {% endif %}
+            </strong>
+          </div>
+
+        </div>
+
+        <h2>Mô tả phòng</h2>
+
+        <p class="rd-description">
+          {{ room.room_type.description|default:"Một không gian nghỉ dưỡng tinh tế với đầy đủ tiện nghi cho kỳ nghỉ của bạn." }}
+        </p>
+
+      </section>
+
+      <!-- TIỆN NGHI -->
+
+      <section class="rd-card">
+
+        <h2>Tiện nghi phòng</h2>
+
+        <div class="rd-amenities">
+
+          {% for amenity in room.room_type.amenities.all %}
+
+            <span class="rd-amenity">
+              <span class="rd-amenity-mark">✓</span>
+              {{ amenity.name }}
+            </span>
+
+          {% empty %}
+
+            <span class="rd-amenity">
+              <span class="rd-amenity-mark">✓</span>
+              Tiện nghi tiêu chuẩn Lumina
+            </span>
+
+          {% endfor %}
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <section class="rd-card rd-reviews">
+      <h2>Đánh giá từ khách lưu trú</h2>
+      <div class="rd-review-summary">
+        <div class="rd-review-score">
+          {% if average_rating %}{{ average_rating|floatformat:1 }}{% else %}—{% endif %}
+          <small>trên 5 điểm</small>
+        </div>
+        <div>
+          <div class="rd-stars" aria-label="Điểm đánh giá">
+            {% if average_rating %}★★★★★{% else %}Chưa có đánh giá{% endif %}
+          </div>
+          <p>Những chia sẻ chân thực từ khách đã trải nghiệm phòng.</p>
+        </div>
       </div>
+      {% if reviewable_booking and review_form %}
+        <a class="customer-button" href="{% url 'room-review' reviewable_booking.id room.room_type.id %}">
+          {% if review_form.instance.pk %}Chỉnh sửa đánh giá{% else %}Viết đánh giá{% endif %}
+        </a>
+      {% elif review_pending_booking %}
+        <p style="color:var(--rd-muted);">
+          Bạn đã check-in. Phần đánh giá sẽ mở sau khi hoàn tất check-out.
+        </p>
       {% endif %}
-      <button class="customer-button" type="submit">
-        Đặt phòng →
-      </button>
-    </form>
-    {% else %}<button class="customer-button" type="button" disabled>
-      Hết phòng</button
-    >{% endif %}{% else %}
-    <p class="customer-subtitle">
-      Đăng nhập hoặc đăng ký để tiếp tục đặt căn phòng này.
-    </p>
-    <a
-      class="customer-button"
-      href="{% url 'login' %}?next={{ request.path|urlencode }}"
-      >Đăng nhập để đặt phòng →</a
-    >{% endif %}
-  </aside>
+      <div class="rd-review-list">
+        {% for review in reviews %}
+          <article class="rd-review-item">
+            <div class="rd-review-head">
+              <span class="rd-review-avatar">
+                {{ review.customer.full_name|default:review.customer.username|first|upper }}
+              </span>
+              <div>
+                <div class="rd-review-author">{{ review.customer.full_name|default:review.customer.username }}</div>
+                <small class="rd-review-date">{{ review.updated_at|date:"d/m/Y" }}</small>
+              </div>
+              <div class="rd-review-rating">
+                <div class="rd-stars">
+                  {% if review.rating == 5 %}★★★★★{% elif review.rating == 4 %}★★★★☆{% elif review.rating == 3 %}★★★☆☆{% elif review.rating == 2 %}★★☆☆☆{% else %}★☆☆☆☆{% endif %}
+                </div>
+              </div>
+            </div>
+            <p class="rd-review-comment">{{ review.comment }}</p>
+          </article>
+        {% empty %}
+          <p class="rd-review-empty">Chưa có đánh giá nào. Hãy là người đầu tiên chia sẻ trải nghiệm.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI -->
+
+    <aside class="rd-card rd-booking">
+
+      <div class="rd-price-head">
+
+        <small>GIÁ PHÒNG THAM KHẢO</small>
+
+        <strong>
+          {% if price %}
+            {{ price.price|vnd }}
+          {% else %}
+            Liên hệ
+          {% endif %}
+        </strong>
+
+        <p>
+          {% if price %}
+            / {{ price.get_unit_display }}
+          {% else %}
+            Vui lòng liên hệ để biết giá
+          {% endif %}
+        </p>
+
+      </div>
+
+      <div class="rd-booking-body">
+
+        <h2>Đặt phòng tại Lumina</h2>
+
+        <p class="rd-booking-intro">
+          Điền thông tin lưu trú để gửi yêu cầu đặt phòng.
+          Hệ thống sẽ kiểm tra phòng còn trống.
+        </p>
+
+        {% if room.room_type.is_under_maintenance %}
+
+          <div class="rd-alert">
+            Hạng phòng này đang bảo trì và chưa nhận đặt phòng.
+          </div>
+
+          <button class="rd-submit" disabled>
+            Tạm ngưng đặt phòng
+          </button>
+
+        {% elif customer_user and room.is_available or customer_user and quantity_shortage %}
+
+          {% if quantity_shortage %}
+
+            <div class="rd-alert">
+              <strong>
+                Hạng phòng này chỉ còn
+                {{ available_quantity }} phòng trống.
+              </strong>
+
+              <p>
+                Bạn đã yêu cầu {{ requested_quantity }} phòng.
+                Vui lòng điều chỉnh theo số lượng còn lại.
+              </p>
+            </div>
+
+          {% endif %}
+
+          <form
+            class="rd-booking-form booking-form"
+            method="post"
+            enctype="multipart/form-data"
+            id="rd-booking-form"
+          >
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="rd-alert error">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <div class="rd-form-fields">
+
+              {% for field in form %}
+
+                <div
+                  class="rd-form-field"
+                  data-booking-field="{{ field.name }}"
+                >
+
+                  <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                  </label>
+
+                  {{ field }}
+
+                  {% if field.help_text %}
+                    <small class="rd-form-help">
+                      {{ field.help_text }}
+                    </small>
+                  {% endif %}
+
+                  {% for error in field.errors %}
+                    <small class="rd-form-error">
+                      {{ error }}
+                    </small>
+                  {% endfor %}
+
+                </div>
+
+              {% endfor %}
+
+            </div>
+
+            <!-- KHÁCH ĐI CÙNG -->
+
+            <div class="rd-form-section">
+
+              <h3 class="rd-form-section-title">
+                Thông tin khách đi cùng
+              </h3>
+
+              <p class="rd-booking-intro">
+                Vui lòng nhập thông tin từng khách theo yêu cầu.
+              </p>
+
+              <div
+                class="rd-extra-guests"
+                id="additional-guests"
+              ></div>
+
+            </div>
+
+            <!-- TỔNG TIỀN -->
+
+            {% if price %}
+
+              <div
+                class="rd-booking-total booking-total"
+                data-price="{{ price.price }}"
+              >
+
+                <small>Tổng tiền dự kiến</small>
+
+                <strong id="booking-total-value">
+                  Chọn ngày nhận và trả phòng
+                </strong>
+
+                <small>
+                  Giá sẽ được xác nhận lại khi đặt phòng.
+                </small>
+
+              </div>
+
+            {% endif %}
+
+            <button class="rd-submit" type="submit">
+              Gửi yêu cầu đặt phòng →
+            </button>
+
+          </form>
+
+        {% else %}
+
+          {% if availability_error %}
+
+            <div class="rd-alert">
+
+              <strong>Không đủ phòng theo yêu cầu</strong>
+
+              <p>
+                Khách sạn hiện có
+                {{ hotel_available_total|default:0 }}
+                phòng phù hợp với thời gian bạn đã chọn.
+              </p>
+
+              {% if requested_quantity %}
+                <p>
+                  Số lượng yêu cầu:
+                  {{ requested_quantity }} phòng.
+                </p>
+              {% endif %}
+
+              {% if hotel_inventory %}
+
+                <p><strong>Các hạng phòng còn trống:</strong></p>
+
+                <ul class="rd-alternatives">
+
+                  {% for item in hotel_inventory %}
+
+                    {% if item.available_quantity > 0 %}
+
+                      <li>
+                        {{ item.room_type.name }}:
+                        còn {{ item.available_quantity }} phòng
+
+                        {% if item.current_price %}
+                          – {{ item.current_price|vnd }} / đêm
+                        {% endif %}
+                      </li>
+
+                    {% endif %}
+
+                  {% endfor %}
+
+                </ul>
+
+              {% endif %}
+
+              {% if alternative_options %}
+
+                <p><strong>Phương án thay thế:</strong></p>
+
+                <ul class="rd-alternatives">
+
+                  {% for option in alternative_options %}
+
+                    <li>
+                      {% for item in option.items %}
+
+                        {% if not forloop.first %} + {% endif %}
+
+                        {{ item.quantity }}
+                        phòng {{ item.room_type.name }}
+
+                      {% endfor %}
+                    </li>
+
+                  {% endfor %}
+
+                </ul>
+
+              {% endif %}
+
+              <a
+                class="customer-button secondary"
+                href="{% url 'room-list' %}?check_in={{ room.selected_check_in|date:'Y-m-d' }}&amp;check_out={{ room.selected_check_out|date:'Y-m-d' }}&amp;room_quantity={{ requested_quantity|default:1 }}"
+              >
+                Xem các phòng còn trống
+              </a>
+
+            </div>
+
+          {% endif %}
+
+          {% if not customer_user %}
+
+            <div class="rd-alert success">
+              Bạn cần đăng nhập để thực hiện đặt phòng.
+            </div>
+
+            <a
+              class="customer-button"
+              href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}"
+            >
+              Đăng nhập để đặt phòng
+            </a>
+
+          {% elif not availability_error %}
+
+            <div class="rd-alert">
+              Phòng hiện không trống theo ngày bạn đã chọn.
+              Vui lòng tìm ngày hoặc hạng phòng khác.
+            </div>
+
+            <a
+              class="customer-button secondary"
+              href="{% url 'room-list' %}"
+            >
+              Tìm phòng khác
+            </a>
+
+          {% endif %}
+
+        {% endif %}
+
+      </div>
+
+    </aside>
+
+  </div>
+
 </div>
+
 <script>
-  const slides = [...document.querySelectorAll(".gallery-slide")];
-  let current = 0;
-  const showSlide = (index) => {
+document.addEventListener("DOMContentLoaded", function () {
+
+  /* GALLERY */
+
+  const slides = [
+    ...document.querySelectorAll(".rd-gallery-slide")
+  ];
+
+  const thumbnails = [
+    ...document.querySelectorAll(".rd-gallery-thumbs button")
+  ];
+
+  let currentSlide = 0;
+
+  function showSlide(index) {
     if (!slides.length) return;
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      slide.hidden = i !== current;
+
+    currentSlide = (
+      index + slides.length
+    ) % slides.length;
+
+    slides.forEach(function (slide, i) {
+      slide.hidden = i !== currentSlide;
     });
-  };
-  document
-    .querySelector(".gallery-prev")
-    ?.addEventListener("click", () => showSlide(current - 1));
-  document
-    .querySelector(".gallery-next")
-    ?.addEventListener("click", () => showSlide(current + 1));
-  document
-    .querySelectorAll(".gallery-thumbs button")
-    .forEach((button) =>
-      button.addEventListener("click", () =>
-        showSlide(Number(button.dataset.index)),
-      ),
-    );
+
+    thumbnails.forEach(function (button, i) {
+      button.classList.toggle(
+        "active",
+        i === currentSlide
+      );
+    });
+  }
+
+  document.querySelector(".rd-gallery-prev")
+    ?.addEventListener("click", function () {
+      showSlide(currentSlide - 1);
+    });
+
+  document.querySelector(".rd-gallery-next")
+    ?.addEventListener("click", function () {
+      showSlide(currentSlide + 1);
+    });
+
+  thumbnails.forEach(function (button) {
+    button.addEventListener("click", function () {
+      showSlide(Number(button.dataset.index));
+    });
+  });
+
   showSlide(0);
 
-  const bookingTotal = document.querySelector(".booking-total");
-  const totalValue = document.getElementById("booking-total-value");
+  /* FORM */
+
+  const bookingForm = document.getElementById(
+    "rd-booking-form"
+  );
+
+  if (!bookingForm) return;
+
   const checkIn = document.getElementById("id_check_in");
   const checkOut = document.getElementById("id_check_out");
   const guestCount = document.getElementById("id_guest_count");
   const roomQuantity = document.getElementById("id_room_quantity");
-  const roomCapacity = Number("{{ room.room_type.max_guests }}");
+  const guestContainer = document.getElementById("additional-guests");
+  const bookingTotal = document.querySelector(".booking-total");
+  const totalValue = document.getElementById("booking-total-value");
 
-  const updateGuestCapacity = () => {
-    if (!guestCount || !roomQuantity || !roomCapacity) return;
-    const quantity = Math.max(1, Number(roomQuantity.value) || 1);
+  const roomCapacity = Number(
+    "{{ room.room_type.max_guests }}"
+  );
+
+  const maxRoomAvailable = Number(
+    "{{ available_quantity|default:0 }}"
+  );
+
+  /* TẠO THÔNG TIN KHÁCH ĐI CÙNG */
+
+  function newGuestField(number, field, title, type = "text") {
+
+    const name = `guest_${number}_${field}`;
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "rd-form-field";
+    wrapper.dataset.bookingField = name;
+
+    const label = document.createElement("label");
+    label.htmlFor = `id_${name}`;
+    label.textContent = title;
+
+    const input = document.createElement("input");
+    input.id = `id_${name}`;
+    input.name = name;
+    input.type = type;
+
+    if (type === "file") {
+      input.accept = "image/*";
+    } else {
+      input.required = true;
+      input.maxLength = field === "full_name" ? 150 : 20;
+
+      if (field === "id_number") {
+        input.inputMode = "numeric";
+      }
+    }
+
+    wrapper.append(label, input);
+
+    return wrapper;
+  }
+
+  function updateGuestFields() {
+
+    if (!guestCount || !guestContainer) return;
+
+    const count = Math.max(
+      1,
+      Math.min(100, Number(guestCount.value) || 1)
+    );
+
+    bookingForm.querySelectorAll("[data-booking-field]")
+      .forEach(function (node) {
+
+        if (
+          /^guest_\d+_(full_name|phone|id_number|id_card_front|id_card_back)$/
+            .test(node.dataset.bookingField)
+        ) {
+          if (!guestContainer.contains(node)) {
+            guestContainer.appendChild(node);
+          }
+        }
+
+      });
+
+    guestContainer.querySelectorAll("[data-booking-field]")
+      .forEach(function (node) {
+
+        const match = node.dataset.bookingField.match(
+          /^guest_(\d+)_/
+        );
+
+        if (match && Number(match[1]) > count) {
+          node.remove();
+        }
+
+      });
+
+    for (let number = 2; number <= count; number++) {
+
+      const fields = [
+        ["full_name", `Khách ${number} - Họ và tên`, "text"],
+        ["phone", `Khách ${number} - Số điện thoại`, "tel"],
+        ["id_number", `Khách ${number} - Số CCCD`, "text"],
+        ["id_card_front", `Khách ${number} - Ảnh CCCD mặt trước`, "file"],
+        ["id_card_back", `Khách ${number} - Ảnh CCCD mặt sau`, "file"]
+      ];
+
+      fields.forEach(function ([field, title, type]) {
+
+        const id = `id_guest_${number}_${field}`;
+
+        if (!document.getElementById(id)) {
+          guestContainer.appendChild(
+            newGuestField(number, field, title, type)
+          );
+        }
+
+      });
+    }
+  }
+
+  /* SỐ KHÁCH VÀ SỐ PHÒNG */
+
+  function updateGuestCapacity() {
+
+    if (!guestCount || !roomQuantity || !roomCapacity) {
+      return;
+    }
+
+    const quantity = Math.max(
+      1,
+      Number(roomQuantity.value) || 1
+    );
+
     const capacity = roomCapacity * quantity;
-    guestCount.max = capacity;
-    guestCount.title = `Tối đa ${capacity} khách cho ${quantity} phòng`;
-  };
 
-  const updateBookingTotal = () => {
-    if (!bookingTotal || !totalValue || !checkIn || !checkOut) return;
+    guestCount.max = capacity;
+    guestCount.title =
+      `Tối đa ${capacity} khách cho ${quantity} phòng`;
+
+    if (Number(guestCount.value) > capacity) {
+      guestCount.value = capacity;
+    }
+
+    updateGuestFields();
+  }
+
+  if (roomQuantity && maxRoomAvailable > 0) {
+
+    roomQuantity.max = maxRoomAvailable;
+
+    if (Number(roomQuantity.value) > maxRoomAvailable) {
+      roomQuantity.value = maxRoomAvailable;
+    }
+  }
+
+  /* TÍNH TIỀN DỰ KIẾN */
+
+  function updateBookingTotal() {
+
+    if (!bookingTotal || !totalValue || !checkIn || !checkOut) {
+      return;
+    }
+
     if (!checkIn.value || !checkOut.value) {
-      totalValue.textContent = "Chọn ngày nhận và trả phòng";
+      totalValue.textContent =
+        "Chọn ngày nhận và trả phòng";
       return;
     }
-    const start = new Date(`${checkIn.value}T00:00:00`);
-    const end = new Date(`${checkOut.value}T00:00:00`);
-    const nights = Math.round((end - start) / 86400000);
+
+    const start = Date.parse(checkIn.value + "T00:00:00");
+    const end = Date.parse(checkOut.value + "T00:00:00");
+
+    const nights = Math.round(
+      (end - start) / 86400000
+    );
+
     if (nights <= 0) {
-      totalValue.textContent = "Ngày trả phải sau ngày nhận";
+      totalValue.textContent =
+        "Ngày trả phải sau ngày nhận";
       return;
     }
-    const total = Number(bookingTotal.dataset.price) * nights;
-    totalValue.textContent = `${new Intl.NumberFormat("vi-VN").format(total)} VND (${nights} đêm)`;
-  };
+
+    const price = Number(bookingTotal.dataset.price);
+
+    const quantity = roomQuantity
+      ? Math.max(1, Number(roomQuantity.value) || 1)
+      : 1;
+
+    const total = price * nights * quantity;
+
+    totalValue.textContent =
+      new Intl.NumberFormat("vi-VN").format(total)
+      + ` VND (${nights} đêm × ${quantity} phòng)`;
+  }
 
   checkIn?.addEventListener("change", updateBookingTotal);
   checkOut?.addEventListener("change", updateBookingTotal);
-  roomQuantity?.addEventListener("input", updateGuestCapacity);
-  roomQuantity?.addEventListener("change", updateGuestCapacity);
+
+  roomQuantity?.addEventListener("input", function () {
+    updateGuestCapacity();
+    updateBookingTotal();
+  });
+
+  roomQuantity?.addEventListener("change", function () {
+    updateGuestCapacity();
+    updateBookingTotal();
+  });
+
+  guestCount?.addEventListener("input", updateGuestFields);
+  guestCount?.addEventListener("change", updateGuestFields);
+
   updateGuestCapacity();
   updateBookingTotal();
+
+  bookingForm.addEventListener("submit", function (event) {
+
+    if (
+      checkIn &&
+      checkOut &&
+      checkIn.value &&
+      checkOut.value &&
+      checkOut.value <= checkIn.value
+    ) {
+      event.preventDefault();
+      alert("Ngày trả phòng phải sau ngày nhận phòng.");
+      checkOut.focus();
+    }
+  });
+
+});
 </script>
+
 {% endblock %}

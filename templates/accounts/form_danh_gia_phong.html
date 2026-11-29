@@ -1,0 +1,21 @@
+{% extends "accounts/nen_khach_hang.html" %}
+{% block customer_title %}Đánh giá {{ room_type.name }}{% endblock %}
+{% block customer_content %}
+<style>
+.review-card{max-width:720px;margin:auto;padding:32px;border:1px solid #e2ebe7;border-radius:20px;background:#fff;box-shadow:0 12px 35px rgba(22,61,56,.08)}
+.review-card h1{margin:8px 0;color:#203b36;font:normal 32px Georgia,serif}.review-subtitle{color:#71857f}
+.review-rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px;margin:22px 0}.review-rating input{position:absolute;opacity:0}.review-rating label{color:#cbd8d3;font-size:38px;line-height:1;cursor:pointer}.review-rating label:hover,.review-rating label:hover~label,.review-rating input:checked~label{color:#e1ad45}
+.review-comment label{display:block;margin-bottom:7px;color:#52736a;font-weight:700}.review-comment textarea{width:100%;min-height:130px;padding:12px;border:1px solid #d5e4de;border-radius:10px;resize:vertical}.review-error{color:#a33;font-size:12px}.review-actions{display:flex;gap:10px;margin-top:20px}
+</style>
+<section class="review-card">
+  <p class="customer-kicker">TRẢI NGHIỆM LƯU TRÚ</p><h1>Đánh giá {{ room_type.name }}</h1><p class="review-subtitle">Đơn {{ booking.booking_code }} đã hoàn tất check-out.</p>
+  <form method="post">{% csrf_token %}
+    {% if review_form.non_field_errors %}<div class="review-error">{{ review_form.non_field_errors }}</div>{% endif %}
+    <label>Điểm đánh giá</label>
+    <div class="review-rating">{% for choice in review_form.rating reversed %}{{ choice.tag }}<label for="{{ choice.id_for_label }}" title="{{ choice.choice_label }}">★</label>{% endfor %}</div>
+    {% for error in review_form.rating.errors %}<div class="review-error">{{ error }}</div>{% endfor %}
+    <div class="review-comment">{{ review_form.comment.label_tag }}{{ review_form.comment }}{% for error in review_form.comment.errors %}<div class="review-error">{{ error }}</div>{% endfor %}</div>
+    <div class="review-actions"><button class="customer-button" type="submit">Lưu đánh giá</button><a class="customer-button secondary" href="{% url 'room-list' %}">Hủy</a></div>
+  </form>
+</section>
+{% endblock %}

@@ -1,6 +1,8 @@
 from django.urls import path
 
-from .views import admin_booking_report, admin_bulk_approve, admin_home
+from .views.bulk_actions import admin_bulk_approve
+from .views.dashboard import admin_home
+from .views.reports import admin_booking_report
 
 urlpatterns = [
     path("admin-panel/", admin_home, name="admin-home"),

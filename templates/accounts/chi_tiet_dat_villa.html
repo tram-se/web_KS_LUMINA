@@ -1,0 +1,33 @@
+{% extends "accounts/nen_khach_hang.html" %}
+{% block customer_title %}{{ booking.booking_code }}{% endblock %}
+{% block customer_content %}
+<style>
+.villa-review-rating{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px;margin:12px 0}.villa-review-rating input{position:absolute;opacity:0}.villa-review-rating label{color:#cbd8d3;font-size:34px;cursor:pointer}.villa-review-rating label:hover,.villa-review-rating label:hover~label,.villa-review-rating input:checked~label{color:#e1ad45}
+</style>
+<section class="booking-card" style="max-width:900px;margin:auto;">
+  <p class="customer-kicker">ĐẶT VILLA</p>
+  <h1>{{ booking.villa.name }}</h1>
+  <p>Mã booking: <strong>{{ booking.booking_code }}</strong></p>
+  <p>{{ booking.check_in|date:"d/m/Y" }} {{ booking.check_in_time|time:"H:i" }} - {{ booking.check_out|date:"d/m/Y" }} {{ booking.check_out_time|time:"H:i" }} · {{ booking.guest_count }} khách</p>
+  <p>{{ booking.double_room_count }} phòng đôi · {{ booking.single_room_count }} phòng đơn</p>
+  <p>Tổng tiền: <strong>{{ booking.total_price|floatformat:0 }} VND</strong></p>
+  <p>Trạng thái: {{ booking.get_status_display }} · Thanh toán: {{ booking.get_payment_status_display }}</p>
+  {% if booking.payment_status == "PAID" %}
+    <div class="booking-success">
+      <strong>Thanh toán thành công</strong>
+      <span>Đơn Villa đã được xác nhận. Bạn có thể tải hóa đơn PDF.</span>
+      <a class="customer-button secondary" href="{% url 'villa-invoice' booking.pk %}">Tải hóa đơn PDF</a>
+    </div>
+  {% endif %}
+  {% if booking.payment_status == "UNPAID" or booking.payment_status == "REJECTED" %}<a class="customer-button primary" href="{% url 'villa-payment' booking.pk %}">Thanh toán</a>{% endif %}
+  {% if booking.status == "CHECKED_OUT" %}
+    <h2>Đánh giá Villa</h2>
+    <form method="post" action="{% url 'villa-review' booking.pk %}">{% csrf_token %}
+      <label>Điểm đánh giá</label>
+      <div class="villa-review-rating">{% for choice in review_form.rating reversed %}{{ choice.tag }}<label for="{{ choice.id_for_label }}">★</label>{% endfor %}</div>
+      {{ review_form.comment.label_tag }}{{ review_form.comment }}
+      <button class="customer-button secondary" type="submit">Lưu đánh giá</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

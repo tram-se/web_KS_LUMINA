@@ -1,108 +1,1126 @@
-{% extends "accounts/nen_khach_hang.html" %} {% load tien_te %} {% block customer_title %}Danh sách
-phòng{% endblock %} {% block customer_content %}
+
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+
+{% block customer_title %}
+Danh sách phòng
+{% endblock %}
+
+{% block customer_content %}
+
 <style>
-  .availability-ok {
-    color: var(--customer-teal);
-    font-weight: 600;
-  }
-  .availability-none {
-    color: #a05b4f;
-    font-weight: 600;
-  }
-  .availability-note {
-    padding: 10px 12px;
-    background: #fff4ef;
-    border-left: 3px solid #d98970;
+/* ========================================
+   LUMINA HOTEL — ROOM LIST
+   EMERALD & CHAMPAGNE
+======================================== */
+
+.lumina-room-list {
+    --room-ink: #203b36;
+    --room-muted: #71857f;
+    --room-teal: #0b766b;
+    --room-teal-dark: #075a52;
+    --room-gold: #c8a66b;
+    --room-line: #e2ebe7;
+    --room-paper: #f6f9f7;
+    --room-shadow:
+        0 10px 35px rgba(22,61,56,.07);
+}
+
+.lumina-room-list * {
+    box-sizing: border-box;
+}
+
+/* ========================================
+   PAGE HEADER
+======================================== */
+
+.room-list-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.room-list-header h1 {
+    margin: 0 0 12px;
+    color: var(--room-ink);
+    font: normal 39px Georgia, serif;
+    letter-spacing: -.7px;
+}
+
+.room-list-header .customer-kicker {
+    color: var(--room-teal);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.room-list-header .customer-subtitle {
+    max-width: 570px;
+    margin: 0;
+    color: var(--room-muted);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   SEARCH FORM
+======================================== */
+
+.lumina-room-list .search-card {
+    margin: 0 0 30px;
+    padding: 25px;
+    border: 1px solid var(--room-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: var(--room-shadow);
+}
+
+.lumina-room-list .search-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(3,minmax(0,1fr));
+    gap: 17px;
+}
+
+.lumina-room-list .search-grid > div {
+    min-width: 0;
+}
+
+.lumina-room-list .search-grid label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--room-ink);
     font-size: 12px;
-  }
+    font-weight: 700;
+}
+
+.lumina-room-list .search-grid input,
+.lumina-room-list .search-grid select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid #d3e2da;
+    border-radius: 9px;
+    outline: 0;
+    background: #fbfdfc;
+    color: var(--room-ink);
+    font-size: 13px;
+}
+
+.lumina-room-list .search-grid input:focus,
+.lumina-room-list .search-grid select:focus {
+    border-color: var(--room-teal);
+    box-shadow:
+        0 0 0 3px rgba(11,118,107,.1);
+}
+
+.lumina-room-list .search-grid .customer-button {
+    align-self: end;
+    min-height: 46px;
+    border-radius: 9px;
+    background: var(--room-teal);
+    color: #fff !important;
+    font-weight: 700;
+}
+
+.lumina-room-list .search-grid .customer-button:hover {
+    background: var(--room-teal-dark);
+}
+
+/* FORM ERRORS */
+
+.lumina-room-list .form-errors {
+    display: block;
+    margin-top: 6px;
+    color: #b64046;
+    font-size: 11px;
+}
+
+/* ========================================
+   AVAILABILITY STATUS
+======================================== */
+
+.availability-ok {
+    color: #18724f;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.availability-none {
+    color: #a35b4e;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.availability-note {
+    margin: 24px 0;
+    padding: 22px;
+    border: 1px solid #edd8b9;
+    border-left: 4px solid var(--room-gold);
+    border-radius: 12px;
+    background: #fffaf0;
+    color: #765d36;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+.availability-note p {
+    margin: 10px 0;
+}
+
+.availability-note ul {
+    margin: 12px 0;
+    padding-left: 20px;
+}
+
+.availability-note li {
+    margin: 7px 0;
+}
+
+.availability-note .customer-button {
+    margin: 8px 8px 0 0;
+}
+
+/* ========================================
+   CAPACITY ALERT
+======================================== */
+
+.capacity-alert {
+    margin: 25px 0;
+    padding: 25px;
+    border: 1px solid #ead8b5;
+    border-left: 4px solid var(--room-gold);
+    border-radius: 14px;
+    background: #fffaf1;
+}
+
+.capacity-alert-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.capacity-alert-icon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background: #f4e6c9;
+    color: #946820;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.capacity-alert-content {
+    min-width: 0;
+}
+
+.capacity-alert h3 {
+    margin: 0 0 9px;
+    color: #765b31;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.capacity-alert-content p {
+    margin: 0;
+    color: #846b45;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   CAPACITY SUGGESTIONS
+======================================== */
+
+.capacity-suggestions {
+    margin-top: 25px;
+}
+
+.capacity-suggestions h4 {
+    margin: 0 0 15px;
+    color: var(--room-ink);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.capacity-options {
+    display: grid;
+    gap: 13px;
+}
+
+.capacity-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid #e8ddc9;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.capacity-option-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.capacity-option-name {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--room-ink);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.capacity-option-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-bottom: 12px;
+}
+
+.capacity-option-detail span {
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: #f2f8f4;
+    color: #4d7163;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.capacity-option-highlight {
+    color: var(--room-teal);
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.capacity-option-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.capacity-option-price {
+    color: var(--room-teal);
+    font-size: 18px;
+    font-weight: 800;
+    text-align: right;
+}
+
+.capacity-option-price small {
+    display: block;
+    margin-top: 5px;
+    color: var(--room-muted);
+    font-size: 10px;
+    font-weight: 400;
+}
+
+.capacity-option-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 16px;
+    border: 1px solid var(--room-teal);
+    border-radius: 9px;
+    background: var(--room-teal);
+    color: #fff !important;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.capacity-option-button:hover {
+    background: var(--room-teal-dark);
+}
+
+.capacity-empty {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px dashed #d9c7a8;
+    border-radius: 9px;
+    background: #fff;
+    color: #826849;
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* ========================================
+   ROOM GRID
+======================================== */
+
+.lumina-room-list .room-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(3,minmax(0,1fr));
+    gap: 22px;
+    margin-top: 25px;
+}
+
+.lumina-room-list .room-card {
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid var(--room-line);
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: var(--room-shadow);
+    transition:
+        transform .25s,
+        box-shadow .25s;
+}
+
+.lumina-room-list .room-card:hover {
+    transform: translateY(-5px);
+    box-shadow:
+        0 18px 38px rgba(22,61,56,.12);
+}
+
+/* ROOM IMAGE */
+
+.lumina-room-list .room-image {
+    position: relative;
+    height: 230px;
+    background-color: #dfeae4;
+    background-position: center;
+    background-size: cover;
+}
+
+.lumina-room-list .room-image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        0deg,
+        rgba(18,55,48,.3),
+        transparent 60%
+    );
+}
+
+.lumina-room-list .room-image span {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    z-index: 1;
+    padding: 8px 12px;
+    border-radius: 30px;
+    background: rgba(255,255,255,.95);
+    color: var(--room-teal);
+    font-size: 11px;
+    font-weight: 750;
+}
+
+/* ROOM BODY */
+
+.lumina-room-list .room-body {
+    padding: 23px;
+}
+
+.lumina-room-list .room-body h2 {
+    margin: 0 0 15px;
+    color: var(--room-ink);
+    font: normal 25px Georgia, serif;
+}
+
+.lumina-room-list .room-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.lumina-room-list .room-meta span {
+    padding: 7px 10px;
+    border-radius: 7px;
+    background: #f0f7f3;
+    color: #50786a;
+    font-size: 11px;
+}
+
+.lumina-room-list .room-description {
+    min-height: 47px;
+    margin: 15px 0;
+    color: var(--room-muted);
+    font-size: 12px;
+    line-height: 1.8;
+}
+
+/* ROOM FOOTER */
+
+.lumina-room-list .room-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid var(--room-line);
+}
+
+.lumina-room-list .room-price {
+    color: var(--room-teal);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.lumina-room-list .room-price small {
+    display: block;
+    margin-top: 4px;
+    color: var(--room-muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.lumina-room-list .room-footer .customer-button {
+    min-height: 40px;
+    padding: 9px 14px;
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+/* ========================================
+   EMPTY STATE
+======================================== */
+
+.lumina-room-list .empty-customer {
+    grid-column: 1/-1;
+    padding: 40px;
+    border: 1px dashed #c9dfd2;
+    border-radius: 14px;
+    background: #f9fcfa;
+    color: var(--room-muted);
+    text-align: center;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media(max-width:1100px) {
+    .lumina-room-list .room-grid {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr));
+    }
+}
+
+@media(max-width:800px) {
+    .lumina-room-list .search-grid {
+        grid-template-columns:
+            repeat(2,minmax(0,1fr));
+    }
+
+    .capacity-option {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .capacity-option-action {
+        align-items: flex-start;
+    }
+
+    .capacity-option-price {
+        text-align: left;
+    }
+}
+
+@media(max-width:600px) {
+    .room-list-header h1 {
+        font-size: 30px;
+    }
+
+    .lumina-room-list .search-card {
+        padding: 18px;
+    }
+
+    .lumina-room-list .search-grid,
+    .lumina-room-list .room-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lumina-room-list .room-image {
+        height: 220px;
+    }
+
+    .lumina-room-list .room-body {
+        padding: 19px;
+    }
+
+    .capacity-alert {
+        padding: 17px;
+    }
+
+    .capacity-option {
+        padding: 16px;
+    }
+
+    .capacity-option-button {
+        width: 100%;
+    }
+}
 </style>
-<p class="customer-kicker">STAY YOUR WAY</p>
-<h1>Chọn không gian cho kỳ nghỉ.</h1>
-<p class="customer-subtitle">
-  Tìm căn phòng phù hợp với lịch trình, số khách và ngân sách của bạn.
-</p>
-<form class="search-card" method="get">
-  <div class="search-grid">
-    {% for field in form %}
+
+<div class="lumina-room-list">
+
+  <!-- ========================================
+       HEADER
+  ======================================== -->
+
+  <div class="room-list-header">
+
     <div>
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
-      {% for error in field.errors %}<small class="form-errors"
-        >{{ error }}</small
-      >{% endfor %}
+      <p class="customer-kicker">
+        LUMINA HOTEL / ROOM COLLECTION
+      </p>
+
+      <h1>Khám phá các hạng phòng</h1>
+
+      <p class="customer-subtitle">
+        Tìm không gian nghỉ dưỡng phù hợp với lịch trình,
+        số lượng khách và ngân sách của bạn.
+      </p>
     </div>
-    {% endfor %}<button class="customer-button" type="submit">
-      Tìm phòng →
-    </button>
+
   </div>
-</form>
-{% if form.non_field_errors %}
-<div class="form-errors">{{ form.non_field_errors }}</div>
-{% endif %}
-<div class="room-grid">
-  {% for room in rooms %}
-  <article class="room-card">
-    <div
-      class="room-image {% if not room.room_type.image_url %}no-image{% endif %}"
-      {% if room.room_type.image_url %}style="background-image:url('{{ room.room_type.image_url }}')"{% endif %}
-    >
-      <span>
-        {% if room.room_type.is_under_maintenance %}Đang sửa chữa{% elif room.is_available %}Còn trống{% endif %}
-        {% if not room.is_available and room.selected_check_in %}
-          Hết theo ngày đã chọn
-        {% endif %}
-        {% if not room.is_available and not room.selected_check_in %}
-          Hiện hết phòng
-        {% endif %}
-      </span>
+
+  <!-- ========================================
+       SEARCH FORM
+  ======================================== -->
+
+  <form class="search-card" method="get">
+
+    <div class="search-grid">
+
+      {% for field in form %}
+
+        <div>
+
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}
+          </label>
+
+          {{ field }}
+
+          {% for error in field.errors %}
+            <small class="form-errors">
+              {{ error }}
+            </small>
+          {% endfor %}
+
+        </div>
+
+      {% endfor %}
+
+      <button
+        class="customer-button"
+        type="submit"
+      >
+        Tìm phòng →
+      </button>
+
     </div>
-    <div class="room-body">
-      <h2>{{ room.room_type.name }}</h2>
-      <div class="room-meta">
-        <span>⌂ Phòng {{ room.number }}</span
-        ><span>♙ {{ room.room_type.max_guests }} khách</span
-        ><span>◫ {{ room.room_type.area_sqm }}m²</span>
-      </div>
-      {% if room.room_type.is_under_maintenance %}
-      <p class="availability-none">Hạng phòng đang được sửa chữa, tạm ngưng nhận đặt.</p>
-      {% elif room.is_available %}
-      <p class="availability-ok">
-        Còn lại: {{ room.available_quantity }} phòng
-      </p>
-      {% endif %}
-      {% if not room.is_available and not room.room_type.is_under_maintenance %}
-      <p class="availability-none">
-        {% if room.selected_check_in %}
-          Ngày {{ room.selected_check_in|date:"d/m/Y" }} đến
-          {{ room.selected_check_out|date:"d/m/Y" }} đã hết phòng
-        {% endif %}
-        {% if not room.selected_check_in %}Hiện chưa còn phòng trống{% endif %}
-      </p>
-      {% endif %}
-      <p class="room-description">
-        {{ room.room_type.description|default:"Không gian nghỉ dưỡng tinh tế tại Lumina."|truncatechars:100 }}
-      </p>
-      <div class="room-footer">
-        <span class="room-price"
-          >{% if room.current_price %}{{ room.current_price|vnd }}<small>mỗi đêm</small>{% else %}<small>Liên hệ để biết giá</small>{% endif %}</span
-        >
-        {% url 'room-detail' room.pk as room_detail_url %}
-        {% if room.selected_check_in and room.is_available %}
-        {% with start=room.selected_check_in|date:'Y-m-d' end=room.selected_check_out|date:'Y-m-d' %}
-        <a class="customer-button secondary" href="{{ room_detail_url }}?check_in={{ start }}&amp;check_out={{ end }}&amp;room_quantity={{ room.requested_quantity }}"
-          >Xem chi tiết</a
-        >
-        {% endwith %}
-        {% endif %}
-        {% if not room.selected_check_in %}
-        <a class="customer-button secondary" href="{{ room_detail_url }}"
-          >Xem chi tiết</a
-        >
-        {% endif %}
-      </div>
+
+  </form>
+
+  {% if form.non_field_errors %}
+
+    <div class="form-errors">
+      {{ form.non_field_errors }}
     </div>
-  </article>
-  {% empty %}
-  <div class="empty-customer">Không tìm thấy phòng phù hợp.</div>
-  {% endfor %}
+
+  {% endif %}
+
+  <!-- ========================================
+       CAPACITY WARNING
+  ======================================== -->
+
+  {% if capacity_warning %}
+
+    <div class="capacity-alert">
+
+      <div class="capacity-alert-header">
+
+        <span
+          class="capacity-alert-icon"
+          aria-hidden="true"
+        >
+          !
+        </span>
+
+        <div class="capacity-alert-content">
+
+          <h3>Gợi ý lựa chọn phòng phù hợp</h3>
+
+          <p>{{ capacity_warning }}</p>
+
+        </div>
+
+      </div>
+
+      {% if suggested_rooms %}
+
+        <div class="capacity-suggestions">
+
+          <h4>
+            Các phương án bạn có thể tham khảo
+          </h4>
+
+          <div class="capacity-options">
+
+            {% for suggestion in suggested_rooms %}
+
+              <div class="capacity-option">
+
+                <div class="capacity-option-info">
+
+                  <strong class="capacity-option-name">
+                    {% if suggestion.is_mixed %}
+                      Phương án kết hợp các hạng phòng
+                    {% else %}
+                      {{ suggestion.room_type.name }}
+                    {% endif %}
+                  </strong>
+
+                  <div class="capacity-option-detail">
+
+                    {% if suggestion.is_mixed %}
+                      {% for item in suggestion.items %}
+                        <span>
+                          {{ item.quantity }} phòng {{ item.room_type.name }}
+                          ({{ item.capacity }} khách)
+                        </span>
+                      {% endfor %}
+                    {% else %}
+                      <span>
+                        {{ suggestion.suggested_quantity }} phòng
+                      </span>
+                      <span>
+                        {{ suggestion.max_guests }} khách/phòng
+                      </span>
+                    {% endif %}
+
+                    <span>
+                      Tối đa {{ suggestion.total_capacity }} khách
+                    </span>
+
+                  </div>
+
+                  <div class="capacity-option-highlight">
+                    {% if suggestion.is_mixed %}
+                      Đề xuất {{ suggestion.suggested_quantity }} phòng,
+                      đáp ứng khoảng {{ suggestion.total_capacity }} khách
+                      cho nhóm {{ suggestion.guests }} người.
+                      {% if suggestion.shortage %}
+                        Còn thiếu khoảng {{ suggestion.shortage }} chỗ.
+                      {% else %}
+                        Đủ sức chứa theo yêu cầu.
+                      {% endif %}
+                    {% else %}
+                      Đề xuất {{ suggestion.suggested_quantity }}
+                      phòng cho nhóm khách của bạn.
+                    {% endif %}
+                  </div>
+
+                  <p class="customer-subtitle">
+                    {% if suggestion.is_mixed %}
+                      Đây là phương án phối hợp từ các hạng phòng còn trống.
+                    {% else %}
+                      Hiện có
+                      {{ suggestion.available_quantity }}
+                      phòng thuộc hạng này.
+                    {% endif %}
+                  </p>
+
+                </div>
+
+                <div class="capacity-option-action">
+
+                  <div class="capacity-option-price">
+
+                    {% if suggestion.estimated_price_per_night %}
+
+                      {{ suggestion.estimated_price_per_night|vnd }}
+
+                      <small>
+                        Tổng giá tham khảo mỗi đêm
+                      </small>
+
+                    {% else %}
+
+                      <small>Liên hệ để biết giá</small>
+
+                    {% endif %}
+
+                  </div>
+
+                  <a
+                    class="capacity-option-button"
+                    {% if suggestion.is_mixed %}
+                      href="{% url 'room-list' %}?check_in={{ form.check_in.value|default:'' }}&amp;check_out={{ form.check_out.value|default:'' }}&amp;room_quantity={{ suggestion.suggested_quantity }}&amp;guests={{ form.guests.value|default:'' }}"
+                    {% else %}
+                      href="{% url 'room-list' %}?check_in={{ form.check_in.value|default:'' }}&amp;check_out={{ form.check_out.value|default:'' }}&amp;room_quantity={{ suggestion.suggested_quantity }}&amp;room_type={{ suggestion.room_type.pk }}&amp;guests={{ form.guests.value|default:'' }}{% if form.max_price.value %}&amp;max_price={{ form.max_price.value }}{% endif %}"
+                    {% endif %}
+                  >
+                    {% if suggestion.is_mixed %}Xem các phòng này →{% else %}Chọn phương án này →{% endif %}
+                  </a>
+
+                </div>
+
+              </div>
+
+            {% endfor %}
+
+          </div>
+
+        </div>
+
+      {% else %}
+
+        <div class="capacity-empty">
+
+          Hiện chưa có phương án cùng hạng phòng
+          đáp ứng đầy đủ yêu cầu.
+
+          Bạn có thể thay đổi số phòng, hạng phòng
+          hoặc liên hệ Lumina để được hỗ trợ.
+
+        </div>
+
+      {% endif %}
+
+    </div>
+
+  {% endif %}
+
+  <!-- ========================================
+       SEARCH SUMMARY
+  ======================================== -->
+
+  {% if search_summary %}
+
+    <div class="availability-note">
+
+      {% if search_summary.hotel_shortage %}
+
+        <strong>
+          Lumina hiện không đủ số phòng theo yêu cầu.
+        </strong>
+
+        <p>
+          Khách sạn chỉ còn
+          {{ search_summary.total_available }}
+          phòng phù hợp, trong khi bạn yêu cầu
+          {{ search_summary.requested_quantity }} phòng.
+          Tổng sức chứa theo số phòng đang trống là khoảng
+          {{ search_summary.total_capacity }} khách.
+        </p>
+
+      {% elif search_summary.all_room_types_available %}
+
+        <strong>
+          Lumina hiện còn
+          {{ search_summary.total_available }}
+          phòng phù hợp với thời gian đã chọn.
+        </strong>
+
+      {% elif search_summary.target_available < search_summary.requested_quantity %}
+
+        <strong>
+          Hạng {{ search_summary.target_room_type.name }}
+          chỉ còn {{ search_summary.target_available }} phòng.
+        </strong>
+
+        <p>Bạn có thể tham khảo các phương án:</p>
+
+        {% for option in search_summary.alternative_options %}
+
+          <p>
+
+            {% for item in option.items %}
+
+              {% if not forloop.first %} + {% endif %}
+
+              {{ item.quantity }}
+              phòng {{ item.room_type.name }}
+
+            {% endfor %}
+
+          </p>
+
+        {% empty %}
+
+          <p>
+            Chưa có phương án thay thế phù hợp.
+          </p>
+
+        {% endfor %}
+
+      {% endif %}
+
+      <!-- INVENTORY -->
+
+      {% if search_summary.inventory %}
+
+        <p>
+          <strong>Các hạng phòng còn trống:</strong>
+        </p>
+
+        <ul>
+
+          {% for item in search_summary.inventory %}
+
+            {% if item.available_quantity > 0 %}
+
+              <li>
+
+                {{ item.room_type.name }}:
+                {{ item.available_quantity }} phòng
+
+                {% if item.current_price %}
+                  · {{ item.current_price|vnd }} / đêm
+                {% endif %}
+
+              </li>
+
+            {% endif %}
+
+          {% endfor %}
+
+        </ul>
+
+      {% endif %}
+
+      {% if search_summary.hotel_shortage %}
+
+        <a
+          class="customer-button secondary"
+          href="{% url 'room-list' %}?check_in={{ search_summary.check_in|date:'Y-m-d' }}&amp;check_out={{ search_summary.check_out|date:'Y-m-d' }}&amp;room_quantity={{ search_summary.requested_quantity }}"
+        >
+          Xem phòng còn trống
+        </a>
+
+        {% if search_summary.villa %}
+          <div class="capacity-option" style="margin-top:16px;">
+            <div class="capacity-option-info">
+              <strong class="capacity-option-name">
+                {{ search_summary.villa.name }}
+              </strong>
+              <div class="capacity-option-detail">
+                <span>{{ search_summary.villa.room_count }} phòng</span>
+                <span>{{ search_summary.villa.double_room_count }} phòng đôi</span>
+                <span>{{ search_summary.villa.single_room_count }} phòng đơn</span>
+                <span>Sức chứa {{ search_summary.villa.max_guests }} khách</span>
+              </div>
+              <p class="customer-subtitle">
+                Phương án tham khảo khi Lumina không đủ số phòng theo yêu cầu.
+              </p>
+            </div>
+            <div class="capacity-option-action">
+              <a
+                class="capacity-option-button"
+                href="{% url 'villa-detail' search_summary.villa.pk %}"
+              >
+                Xem Villa cơ sở 2 →
+              </a>
+            </div>
+          </div>
+        {% endif %}
+
+      {% endif %}
+
+    </div>
+
+  {% endif %}
+
+  <!-- ========================================
+       ROOM RESULTS
+  ======================================== -->
+
+  <div class="room-grid">
+
+    {% for room in rooms %}
+
+      <article class="room-card">
+
+        <!-- ROOM IMAGE -->
+
+        <div
+          class="room-image {% if not room.room_type.image_url %}no-image{% endif %}"
+          {% if room.room_type.image_url %}
+            style="background-image:url('{{ room.room_type.image_url }}')"
+          {% endif %}
+        >
+
+          <span>
+
+            {% if room.room_type.is_under_maintenance %}
+
+              Đang bảo trì
+
+            {% elif room.available_quantity > 0 %}
+
+              Còn phòng
+
+            {% elif room.selected_check_in %}
+
+              Hết phòng theo ngày chọn
+
+            {% else %}
+
+              Hiện hết phòng
+
+            {% endif %}
+
+          </span>
+
+        </div>
+
+        <!-- ROOM BODY -->
+
+        <div class="room-body">
+
+          <h2>{{ room.room_type.name }}</h2>
+
+          <div class="room-meta">
+
+            <span>Phòng {{ room.number }}</span>
+
+            <span>
+              {{ room.room_type.max_guests }} khách
+            </span>
+
+            <span>
+              {{ room.room_type.area_sqm }} m²
+            </span>
+
+          </div>
+
+          <!-- AVAILABILITY -->
+
+          {% if room.room_type.is_under_maintenance %}
+
+            <p class="availability-none">
+              Hạng phòng đang bảo trì,
+              tạm ngưng nhận đặt.
+            </p>
+
+          {% elif room.available_quantity > 0 %}
+
+            <p class="availability-ok">
+              Còn {{ room.available_quantity }} phòng
+            </p>
+
+          {% else %}
+
+            <p class="availability-none">
+
+              {% if room.selected_check_in %}
+
+                Đã hết phòng trong khoảng
+                {{ room.selected_check_in|date:"d/m/Y" }}
+                –
+                {{ room.selected_check_out|date:"d/m/Y" }}
+
+              {% else %}
+
+                Hiện chưa còn phòng trống
+
+              {% endif %}
+
+            </p>
+
+          {% endif %}
+
+          <!-- DESCRIPTION -->
+
+          <p class="room-description">
+            {{ room.room_type.description|default:"Không gian nghỉ dưỡng tinh tế tại Lumina."|truncatechars:100 }}
+          </p>
+
+          <!-- PRICE & ACTION -->
+
+          <div class="room-footer">
+
+            <span class="room-price">
+
+              {% if room.current_price %}
+
+                {{ room.current_price|vnd }}
+
+                <small>mỗi đêm</small>
+
+              {% else %}
+
+                <small>Liên hệ để biết giá</small>
+
+              {% endif %}
+
+            </span>
+
+            {% url 'room-detail' room.pk as room_detail_url %}
+
+            {% if room.selected_check_in and room.available_quantity > 0 %}
+
+              {% with start=room.selected_check_in|date:'Y-m-d' end=room.selected_check_out|date:'Y-m-d' %}
+
+                <a
+                  class="customer-button secondary"
+                  href="{{ room_detail_url }}?check_in={{ start }}&amp;check_out={{ end }}&amp;room_quantity={{ room.requested_quantity }}"
+                >
+                  Xem chi tiết →
+                </a>
+
+              {% endwith %}
+
+            {% elif not room.selected_check_in %}
+
+              <a
+                class="customer-button secondary"
+                href="{{ room_detail_url }}"
+              >
+                Xem chi tiết →
+              </a>
+
+            {% endif %}
+
+          </div>
+
+        </div>
+
+      </article>
+
+    {% empty %}
+
+      <div class="empty-customer">
+
+        {% if capacity_warning %}
+
+          Không có hạng phòng nào đáp ứng trực tiếp
+          số lượng phòng và số khách yêu cầu.
+
+          Vui lòng xem các phương án gợi ý phía trên.
+
+        {% else %}
+
+          Không tìm thấy phòng phù hợp.
+
+        {% endif %}
+
+      </div>
+
+    {% endfor %}
+
+  </div>
+
 </div>
+
 {% endblock %}

@@ -1,15 +1,23 @@
 import os
+import socket
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "dev-only-key-change-in-environment-7f3a9c2d"
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
+try:
+    LOCAL_LAN_IP = socket.gethostbyname(socket.gethostname())
+except OSError:
+    LOCAL_LAN_IP = ""
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost,192.168.1.14"
+        "DJANGO_ALLOWED_HOSTS",
+        f"127.0.0.1,localhost,0.0.0.0,{LOCAL_LAN_IP}",
     ).split(",")
     if host.strip()
 ]
@@ -86,9 +94,8 @@ PAYMENT_BANK_ID = os.environ.get("PAYMENT_BANK_ID", "VCB")
 PAYMENT_BANK_ACCOUNT = os.environ.get("PAYMENT_BANK_ACCOUNT", "0123456789")
 PAYMENT_BANK_ACCOUNT_NAME = os.environ.get("PAYMENT_BANK_ACCOUNT_NAME", "LUMINA HOTEL")
 PAYMENT_WEBHOOK_TOKEN = os.environ.get("PAYMENT_WEBHOOK_TOKEN", "")
-PUBLIC_BASE_URL = os.environ.get(
-    "PUBLIC_BASE_URL", "http://192.168.1.14:8000"
-).rstrip("/")
+# Để trống khi chạy trong mạng nội bộ để QR dùng đúng địa chỉ đang mở website.
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
 MOMO_QR_IMAGE = os.environ.get("MOMO_QR_IMAGE", "payment/momo.jpg")
 MOMO_PARTNER_CODE = os.environ.get("MOMO_PARTNER_CODE", "")
 MOMO_ACCESS_KEY = os.environ.get("MOMO_ACCESS_KEY", "")
@@ -111,3 +118,44 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# ==================================================
+# CẤU HÌNH GMAIL SMTP - LUMINA HOTEL
+# ==================================================
+
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+
+# Máy chủ Gmail
+EMAIL_HOST = "smtp.gmail.com"
+
+# Cổng SMTP
+EMAIL_PORT = 587
+
+# Bảo mật kết nối
+EMAIL_USE_TLS = True
+EMAIL_USE_SSL = False
+
+# Gmail dùng để gửi email
+EMAIL_HOST_USER = os.environ.get(
+    "LUMINA_EMAIL_USER",
+    ""
+).strip()
+
+# Google App Password
+EMAIL_HOST_PASSWORD = os.environ.get(
+    "LUMINA_EMAIL_APP_PASSWORD",
+    ""
+).replace(" ", "").strip()
+
+# Tên hiển thị của người gửi
+DEFAULT_FROM_EMAIL = (
+    f"Lumina Hotel <{EMAIL_HOST_USER}>"
+    if EMAIL_HOST_USER
+    else ""
+)
+
+# Thời gian chờ kết nối
+EMAIL_TIMEOUT = 20
+
+# Liên kết xác nhận tài khoản có hiệu lực 24 giờ
+STAFF_INVITATION_TIMEOUT = 86400

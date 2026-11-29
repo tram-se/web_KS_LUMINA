@@ -9,9 +9,66 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from admin_panel.models import RoomType
+from admin_panel.models import RoomType, Villa
 
-from .models import User
+from .models import RoomReview, User, VillaBooking, VillaReview
+
+
+class VillaBookingForm(forms.ModelForm):
+    class Meta:
+        model = VillaBooking
+        fields = (
+            "check_in", "check_in_time", "check_out", "check_out_time",
+            "guest_count", "double_room_count", "single_room_count", "notes",
+        )
+        widgets = {
+            "check_in": forms.DateInput(attrs={"type": "date"}),
+            "check_in_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "check_out": forms.DateInput(attrs={"type": "date"}),
+            "check_out_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, villa=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.villa = villa
+        if villa:
+            self.fields["double_room_count"].widget.attrs["max"] = villa.double_room_count
+            self.fields["single_room_count"].widget.attrs["max"] = villa.single_room_count
+
+    def clean(self):
+        cleaned = super().clean()
+        villa = self.villa
+        if not villa:
+            return cleaned
+        if cleaned.get("check_out") and cleaned.get("check_in") and cleaned["check_out"] <= cleaned["check_in"]:
+            self.add_error("check_out", "Ngày trả phòng phải sau ngày nhận phòng.")
+        guests = cleaned.get("guest_count") or 0
+        capacity = (
+            (cleaned.get("double_room_count") or 0) * villa.double_room_max_guests
+            + (cleaned.get("single_room_count") or 0) * villa.single_room_max_guests
+        )
+        if capacity < guests:
+            self.add_error("guest_count", f"Số phòng đã chọn chỉ đáp ứng tối đa {capacity} khách.")
+        if not cleaned.get("double_room_count") and not cleaned.get("single_room_count"):
+            self.add_error(None, "Vui lòng chọn ít nhất một phòng.")
+        if (
+            (cleaned.get("double_room_count") or 0) > villa.double_room_count
+            or (cleaned.get("single_room_count") or 0) > villa.single_room_count
+        ):
+            self.add_error(None, "Số phòng đã chọn vượt quá cấu hình của Villa.")
+        return cleaned
+
+
+class VillaReviewForm(forms.ModelForm):
+    class Meta:
+        model = VillaReview
+        fields = ("rating", "comment")
+        widgets = {
+            "rating": forms.RadioSelect(
+                choices=[(i, f"{i} sao") for i in range(1, 6)]
+            )
+        }
 
 
 class CustomerRegistrationForm(UserCreationForm):
@@ -54,6 +111,24 @@ class CustomerProfileForm(forms.ModelForm):
             "full_name": "Họ và tên",
             "email": "Email",
             "phone_number": "Số điện thoại",
+        }
+
+
+class RoomReviewForm(forms.ModelForm):
+    class Meta:
+        model = RoomReview
+        fields = ("rating", "comment")
+        labels = {
+            "rating": "Đánh giá",
+            "comment": "Bình luận",
+        }
+        widgets = {
+            "rating": forms.RadioSelect(
+                choices=[(value, f"{value} sao") for value in range(1, 6)]
+            ),
+            "comment": forms.Textarea(
+                attrs={"rows": 4, "placeholder": "Chia sẻ trải nghiệm của bạn..."}
+            ),
         }
 
 
@@ -127,7 +202,6 @@ class RoomSearchForm(forms.Form):
             self.add_error("check_out", "Ngày trả phòng phải sau ngày nhận phòng.")
         return cleaned_data
 
-
 class BookingRequestForm(forms.Form):
     # Form đặt phòng và thông tin khách/CCCD dùng trước khi tạo Booking.
     guest_full_name = forms.CharField(label="Họ và tên", max_length=150)
@@ -144,7 +218,9 @@ class BookingRequestForm(forms.Form):
         help_text="Tải ảnh mặt sau CCCD để lễ tân đối chiếu.",
     )
     check_in_time = forms.TimeField(
-        label="Giờ nhận phòng", widget=forms.TimeInput(attrs={"type": "time"}), initial="14:00"
+        label="Giờ nhận phòng",
+        widget=forms.TimeInput(attrs={"type": "time"}),
+        initial="14:00",
     )
     check_in = forms.DateField(
         label="Ngày nhận phòng",
@@ -155,11 +231,16 @@ class BookingRequestForm(forms.Form):
         widget=forms.DateInput(attrs={"type": "date"}),
     )
     check_out_time = forms.TimeField(
-        label="Giờ trả phòng", widget=forms.TimeInput(attrs={"type": "time"}), initial="12:00"
+        label="Giờ trả phòng",
+        widget=forms.TimeInput(attrs={"type": "time"}),
+        initial="12:00",
     )
     guest_count = forms.IntegerField(label="Số khách", min_value=1, initial=1)
     room_quantity = forms.IntegerField(
-        label="Số lượng phòng", min_value=1, max_value=20, initial=1,
+        label="Số lượng phòng",
+        min_value=1,
+        max_value=20,
+        initial=1,
         widget=forms.NumberInput(attrs={"min": 1, "max": 20}),
     )
     notes = forms.CharField(
@@ -170,10 +251,47 @@ class BookingRequestForm(forms.Form):
 
     def __init__(self, *args, customer=None, **kwargs):
         super().__init__(*args, **kwargs)
+
         if customer:
             self.fields["guest_full_name"].initial = customer.full_name
             self.fields["guest_phone"].initial = customer.phone_number
 
+        guest_count = 1
+
+        if self.is_bound:
+            try:
+                guest_count = int(self.data.get("guest_count", 1))
+            except (TypeError, ValueError):
+                guest_count = 1
+
+        # Giới hạn an toàn khi tạo trường nhập động
+        guest_count = max(1, min(guest_count, 100))
+
+        for number in range(2, guest_count + 1):
+            self.fields[f"guest_{number}_full_name"] = forms.CharField(
+                label=f"Khách {number} - Họ và tên",
+                max_length=150,
+            )
+
+            self.fields[f"guest_{number}_phone"] = forms.CharField(
+                label=f"Khách {number} - Số điện thoại",
+                max_length=20,
+            )
+
+            self.fields[f"guest_{number}_id_number"] = forms.CharField(
+                label=f"Khách {number} - Số CCCD",
+                max_length=20,
+            )
+
+            self.fields[f"guest_{number}_id_card_front"] = forms.FileField(
+                label=f"Khách {number} - Ảnh CCCD mặt trước",
+                required=False,
+            )
+
+            self.fields[f"guest_{number}_id_card_back"] = forms.FileField(
+                label=f"Khách {number} - Ảnh CCCD mặt sau",
+                required=False,
+            )
     def clean(self):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
@@ -205,7 +323,9 @@ class BookingRequestForm(forms.Form):
             try:
                 front_image.seek(0)
                 with Image.open(front_image) as uploaded_image:
-                    corrected_image = ImageOps.exif_transpose(uploaded_image).convert("RGB")
+                    corrected_image = ImageOps.exif_transpose(uploaded_image).convert(
+                        "RGB"
+                    )
                     decoded_image = cv2.cvtColor(
                         np.asarray(corrected_image), cv2.COLOR_RGB2BGR
                     )
@@ -214,7 +334,13 @@ class BookingRequestForm(forms.Form):
                 height, width = decoded_image.shape[:2]
                 if max(height, width) < 2400:
                     image_variants.append(
-                        cv2.resize(decoded_image, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+                        cv2.resize(
+                            decoded_image,
+                            None,
+                            fx=2,
+                            fy=2,
+                            interpolation=cv2.INTER_CUBIC,
+                        )
                     )
                 for image_variant in image_variants:
                     gray_image = cv2.cvtColor(image_variant, cv2.COLOR_BGR2GRAY)
@@ -264,14 +390,22 @@ class PaymentProofForm(forms.Form):
         max_length=100,
         required=False,
         help_text="Có thể bỏ trống nếu biên lai không hiển thị mã giao dịch.",
+        widget=forms.TextInput(
+            attrs={"placeholder": "Mã giao dịch (nếu có)"}
+        ),
     )
     payment_proof = forms.FileField(
         label="Ảnh biên lai chuyển khoản",
         help_text="Tải ảnh chụp biên lai có ngày giờ, số tiền và mã giao dịch.",
+        widget=forms.ClearableFileInput(
+            attrs={"accept": "image/*", "capture": "environment"}
+        ),
     )
 
     def clean_payment_proof(self):
         proof = self.cleaned_data["payment_proof"]
+        if proof.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Ảnh biên lai không được vượt quá 10MB.")
         try:
             with Image.open(proof) as image:
                 image.verify()

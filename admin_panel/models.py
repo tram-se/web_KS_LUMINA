@@ -196,6 +196,63 @@ class Service(models.Model):
         return self.name
 
 
+class Villa(models.Model):
+    name = models.CharField("Tên villa", max_length=150, default="Villa cơ sở 2")
+    code = models.CharField("Mã villa", max_length=30, unique=True, default="VILLA-02")
+    description = models.TextField("Mô tả", blank=True)
+    image = models.ImageField("Ảnh đại diện", upload_to="villa-listings/", blank=True)
+    area_sqm = models.PositiveSmallIntegerField("Diện tích (m²)", default=120)
+    price = models.DecimalField("Giá villa/đêm", max_digits=12, decimal_places=0, default=0)
+    room_count = models.PositiveSmallIntegerField("Tổng số phòng", default=10)
+    double_room_count = models.PositiveSmallIntegerField("Số phòng đôi", default=6)
+    single_room_count = models.PositiveSmallIntegerField("Số phòng đơn", default=4)
+    max_guests = models.PositiveSmallIntegerField("Sức chứa tối đa", default=16)
+    double_room_max_guests = models.PositiveSmallIntegerField(
+        "Số khách tối đa/phòng đôi", default=2
+    )
+    single_room_max_guests = models.PositiveSmallIntegerField(
+        "Số khách tối đa/phòng đơn", default=1
+    )
+    amenities = models.TextField(
+        "Tiện nghi",
+        blank=True,
+        help_text="Mỗi tiện nghi một dòng.",
+    )
+    is_active = models.BooleanField("Đang hiển thị", default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Villa"
+        verbose_name_plural = "Villa"
+        ordering = ("name",)
+
+    def __str__(self):
+        return f"{self.name} ({self.code})"
+
+    @property
+    def amenity_list(self):
+        return [item.strip() for item in self.amenities.splitlines() if item.strip()]
+
+
+class VillaImage(models.Model):
+    villa = models.ForeignKey(
+        Villa, on_delete=models.CASCADE, related_name="images", verbose_name="Villa"
+    )
+    image = models.ImageField("Hình ảnh", upload_to="villa-listings/")
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("uploaded_at",)
+        verbose_name = "Ảnh villa"
+        verbose_name_plural = "Ảnh villa"
+
+    def save(self, *args, **kwargs):
+        if self.image:
+            self.image = compress_image(self.image)
+        super().save(*args, **kwargs)
+
+
 class ActivityLog(models.Model):
     # Nhật ký hành động của Admin/Staff để truy vết thao tác quản trị.
     class Level(models.TextChoices):

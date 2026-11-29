@@ -1,0 +1,53 @@
+{% extends "accounts/nen_khach_hang.html" %}
+{% load tien_te %}
+{% block customer_title %}{{ villa.name }}{% endblock %}
+{% block customer_content %}
+<style>
+.villa-detail{max-width:1180px;margin:0 auto;color:#203b36}
+.villa-detail *{box-sizing:border-box}.villa-breadcrumb{display:flex;gap:10px;margin-bottom:24px;color:#71857f;font-size:13px}
+.villa-breadcrumb a{color:#0b766b;text-decoration:none}.villa-heading{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:24px}
+.villa-heading h1{margin:8px 0;font:normal 38px Georgia,serif}.villa-kicker{color:#0b766b;font-size:11px;font-weight:800;letter-spacing:2px}
+.villa-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,.65fr);gap:24px;align-items:start}
+.villa-main,.villa-card{border:1px solid #e2ebe7;border-radius:20px;background:#fff;box-shadow:0 12px 35px rgba(22,61,56,.07)}
+.villa-main{overflow:hidden}.villa-hero{height:410px;background:#edf5f1}.villa-hero img{width:100%;height:100%;object-fit:cover}.villa-placeholder{height:100%;display:grid;place-items:center;color:#0b766b;font:italic 100px Georgia}
+.villa-content,.villa-card{padding:28px}.villa-thumbs{display:flex;gap:10px;padding:14px;overflow:auto}.villa-thumbs img{width:82px;height:62px;object-fit:cover;border-radius:10px}
+.villa-specs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.villa-spec{padding:15px;border:1px solid #e2ebe7;border-radius:12px;background:#fbfdfb}.villa-spec small{display:block;color:#71857f;font-size:11px;margin-bottom:6px}.villa-spec strong{font-size:15px}
+.villa-card{position:sticky;top:20px}.villa-price{padding:18px;border:1px solid #cce5d7;border-radius:14px;background:#edf8f2;margin:16px 0 22px}.villa-price strong{display:block;color:#0b766b;font-size:29px}.villa-price small{color:#71857f}
+.villa-form p{margin:0 0 14px}.villa-form label{display:block;margin-bottom:6px;color:#71857f;font-size:12px;font-weight:700}.villa-form input,.villa-form select,.villa-form textarea{width:100%;padding:11px;border:1px solid #d5e4de;border-radius:9px;background:#fff}.villa-form ul{margin:4px 0 12px;padding-left:18px;color:#a33;font-size:12px}.villa-button{width:100%;border:0;border-radius:10px;padding:13px;background:#0b766b;color:#fff;font-weight:700;cursor:pointer}
+.villa-section{margin-top:26px}.villa-section h2{font:normal 24px Georgia,serif}.villa-amenities{display:flex;flex-wrap:wrap;gap:9px}.villa-amenity{padding:9px 12px;border-radius:999px;background:#edf8f2;color:#24564e;font-size:13px}
+@media(max-width:800px){.villa-layout{grid-template-columns:1fr}.villa-card{position:static}.villa-heading{display:block}.villa-specs{grid-template-columns:repeat(2,1fr)}.villa-hero{height:280px}}
+</style>
+
+<section class="villa-detail">
+  <nav class="villa-breadcrumb"><a href="{% url 'customer-home' %}">Trang chủ</a><span>/</span><a href="{% url 'room-list' %}">Danh sách lưu trú</a><span>/</span><span>{{ villa.name }}</span></nav>
+  <div class="villa-heading">
+    <div><p class="villa-kicker">LUMINA HOTEL · VILLA DETAILS</p><h1>{{ villa.name }}</h1><p>{{ villa.description|default:"Không gian lưu trú riêng tư, phù hợp cho nhóm khách đông." }}</p></div>
+    <span class="rd-badge">Đang nhận đặt</span>
+  </div>
+  <div class="villa-layout">
+    <main>
+      <section class="villa-main">
+        <div class="villa-hero">{% if villa.image %}<img src="{{ villa.image.url }}" alt="{{ villa.name }}">{% elif villa.images.first %}<img src="{{ villa.images.first.image.url }}" alt="{{ villa.name }}">{% else %}<div class="villa-placeholder">L</div>{% endif %}</div>
+        {% if villa.images.all %}<div class="villa-thumbs">{% for image in villa.images.all %}<img src="{{ image.image.url }}" alt="{{ villa.name }} - ảnh {{ forloop.counter }}">{% endfor %}</div>{% endif %}
+        <div class="villa-content">
+          <div class="villa-specs">
+            <div class="villa-spec"><small>Diện tích</small><strong>{{ villa.area_sqm }} m²</strong></div>
+            <div class="villa-spec"><small>Tổng số phòng</small><strong>{{ villa.room_count }} phòng</strong></div>
+            <div class="villa-spec"><small>Sức chứa</small><strong>{{ villa.max_guests }} khách</strong></div>
+            <div class="villa-spec"><small>Phòng đôi</small><strong>{{ villa.double_room_count }} phòng · {{ villa.double_room_max_guests }} khách/phòng</strong></div>
+            <div class="villa-spec"><small>Phòng đơn</small><strong>{{ villa.single_room_count }} phòng · {{ villa.single_room_max_guests }} khách/phòng</strong></div>
+          </div>
+          <section class="villa-section"><h2>Mô tả Villa</h2><p>{{ villa.description|default:"Một không gian nghỉ dưỡng riêng tư với đầy đủ tiện nghi cho kỳ nghỉ của bạn." }}</p></section>
+          <section class="villa-section"><h2>Tiện nghi</h2><div class="villa-amenities">{% for amenity in villa.amenity_list %}<span class="villa-amenity">✓ {{ amenity }}</span>{% empty %}<span class="villa-amenity">✓ Tiện nghi tiêu chuẩn Lumina</span>{% endfor %}</div></section>
+        </div>
+      </section>
+      <section class="villa-card villa-section"><h2>Đánh giá Villa</h2>{% if average_rating %}<p>Điểm trung bình: <strong>{{ average_rating|floatformat:1 }}/5</strong></p>{% endif %}{% for review in reviews %}<p><strong>{{ review.customer.full_name }}</strong> · {{ review.rating }}/5<br>{{ review.comment }}</p>{% empty %}<p>Chưa có đánh giá cho Villa.</p>{% endfor %}</section>
+    </main>
+    <aside class="villa-card">
+      <p class="villa-kicker">GIÁ VILLA THAM KHẢO</p><div class="villa-price"><strong>{{ villa.price|vnd }}</strong><small>/ đêm · đã gồm toàn bộ Villa</small></div>
+      <h2>Đặt Villa</h2>
+      <form method="post" class="villa-form">{% csrf_token %}{{ booking_form.non_field_errors }}{% for field in booking_form %}<p><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small style="color:#a33">{{ error }}</small>{% endfor %}</p>{% endfor %}<button class="villa-button" type="submit">Tiếp tục đặt Villa</button></form>
+    </aside>
+  </div>
+</section>
+{% endblock %}

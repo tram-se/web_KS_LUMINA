@@ -1,0 +1,20 @@
+{% extends "staff/nen_nhan_vien.html" %}
+{% block staff_title %}Villa{% endblock %}
+{% block staff_heading %}Villa{% endblock %}
+{% block staff_content %}
+<section class="data-card">
+  <p><a class="button primary" href="{% url 'staff-villa-create' %}">+ Tạo villa</a></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tên</th><th>Mã</th><th>Số phòng</th><th>Sức chứa</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody>
+      {% for villa in villas %}
+      <tr>
+        <td>{{ villa.name }}</td><td>{{ villa.code }}</td><td>{{ villa.room_count }}</td>
+        <td>{{ villa.max_guests }} khách</td><td>{% if villa.is_active %}Đang hiển thị{% else %}Tạm ẩn{% endif %}</td>
+        <td><a href="{% url 'staff-villa-detail' villa.pk %}">Xem chi tiết</a> · <a href="{% url 'staff-villa-edit' villa.pk %}">Sửa</a></td>
+      </tr>
+      {% empty %}<tr><td colspan="6">Chưa có villa được cấu hình trong admin.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

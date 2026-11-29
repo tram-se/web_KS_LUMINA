@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | Lumina Hotel{% endblock %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/lumina_admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <a href="{% url 'admin:index' %}" class="lumina-brand">
+    <span class="lumina-brand-mark">L</span>
+    <span>
+      <strong>LUMINA</strong>
+      <small>HOTEL ADMINISTRATION</small>
+    </span>
+  </a>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

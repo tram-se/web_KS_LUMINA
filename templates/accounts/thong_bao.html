@@ -1,23 +1,758 @@
+
 {% extends "accounts/nen_khach_hang.html" %}
-{% block customer_title %}Thông báo{% endblock %}
+{% load static %}
+
+{% block customer_title %}
+Thông báo
+{% endblock %}
+
 {% block customer_content %}
-<section class="booking-card notification-page">
-  <!-- Danh sách thông báo của khách hàng; mở trang này sẽ đánh dấu đã đọc. -->
-  <p class="customer-kicker">NOTIFICATIONS</p>
-  <h1>Thông báo của bạn</h1>
-  {% for notification in notifications %}
-  <article class="notification-item {% if not notification.is_read %}unread{% endif %}">
-    <div><strong>{{ notification.title }}</strong><p>{{ notification.message }}</p></div>
-    <small>{{ notification.created_at|date:"d/m/Y H:i" }}</small>
-  </article>
-  {% empty %}<div class="empty-customer">Chưa có thông báo.</div>{% endfor %}
-</section>
+
 <style>
-  .notification-page h1 { margin-bottom: 20px; }
-  .notification-item { display:flex; justify-content:space-between; gap:20px; padding:16px 0; border-bottom:1px solid var(--customer-line); }
-  .notification-item strong { color:var(--customer-ink); font-size:13px; }
-  .notification-item p { margin:6px 0 0; color:var(--customer-muted); font-size:12px; }
-  .notification-item small { color:var(--customer-muted); white-space:nowrap; font-size:10px; }
-  .notification-item.unread { border-left:3px solid var(--customer-teal); padding-left:12px; }
+/* ========================================
+   LUMINA HOTEL — NOTIFICATIONS
+   EMERALD & CHAMPAGNE
+======================================== */
+
+.notification-page {
+    --notif-ink: #203b36;
+    --notif-muted: #71857f;
+    --notif-teal: #0b766b;
+    --notif-teal-dark: #075a52;
+    --notif-gold: #c8a66b;
+    --notif-line: #e2ebe7;
+
+    padding: 32px;
+    border: 1px solid var(--notif-line);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow:
+        0 10px 35px rgba(22,61,56,.07);
+}
+
+/* ========================================
+   HEADER
+======================================== */
+
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 27px;
+    padding-bottom: 23px;
+    border-bottom: 1px solid var(--notif-line);
+}
+
+.notification-header .customer-kicker {
+    margin: 0 0 9px;
+    color: var(--notif-teal);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.notification-header h1 {
+    margin: 0;
+    color: var(--notif-ink);
+    font: normal 33px Georgia, serif;
+}
+
+.notification-description {
+    margin: 10px 0 0;
+    color: var(--notif-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.notification-header-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border: 1px solid #cbe5d8;
+    border-radius: 15px;
+    background: #eaf7f0;
+    color: var(--notif-teal);
+}
+
+.notification-header-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+/* ========================================
+   LIST
+======================================== */
+
+.notification-list-items {
+    display: grid;
+    gap: 12px;
+}
+
+/* ========================================
+   NOTIFICATION CARD
+======================================== */
+
+.notification-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    padding: 20px;
+    border: 1px solid var(--notif-line);
+    border-radius: 13px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        background .2s,
+        border-color .2s,
+        transform .2s;
+}
+
+.notification-item:hover {
+    border-color: #b9ddcd;
+    background: #fbfefc;
+    transform: translateY(-2px);
+}
+
+/* ========================================
+   UNREAD
+======================================== */
+
+.notification-item.unread {
+    border-color: #c1e1d1;
+    border-left: 4px solid var(--notif-teal);
+    background: #f0faf4;
+}
+
+.notification-item.unread:hover {
+    background: #e8f7ee;
+}
+
+/* ========================================
+   READ
+======================================== */
+
+.notification-item.is-read {
+    border-left: 4px solid transparent;
+    background: #fff;
+}
+
+.notification-item.is-read .notification-content strong {
+    color: #526b62;
+    font-weight: 600;
+}
+
+/* ========================================
+   NOTIFICATION ICON
+======================================== */
+
+.notification-item-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 12px;
+    background: #e7f4ed;
+    color: var(--notif-teal);
+}
+
+.notification-item-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.notification-item.is-read .notification-item-icon {
+    background: #f0f4f1;
+    color: #8ba299;
+}
+
+/* ========================================
+   CONTENT
+======================================== */
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-content strong {
+    display: block;
+    margin: 2px 0 8px;
+    color: var(--notif-ink);
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.5;
+}
+
+.notification-content p {
+    margin: 0;
+    color: #60796e;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   META
+======================================== */
+
+.notification-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.notification-time {
+    color: var(--notif-muted);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* ========================================
+   UNREAD BADGE
+======================================== */
+
+.notification-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 30px;
+    background: #dcefe5;
+    color: var(--notif-teal);
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.notification-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--notif-teal);
+}
+
+.notification-item.is-read .notification-status {
+    display: none;
+}
+
+/* ========================================
+   LOADING
+======================================== */
+
+.notification-item[data-marking="1"] {
+    opacity: .65;
+    cursor: wait;
+    pointer-events: none;
+}
+
+/* ========================================
+   EMPTY STATE
+======================================== */
+
+.notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    min-height: 230px;
+    padding: 35px;
+    border: 1px dashed #c9dfd2;
+    border-radius: 14px;
+    background: #f9fcfa;
+    text-align: center;
+}
+
+.notification-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #e6f4eb;
+    color: var(--notif-teal);
+}
+
+.notification-empty-icon svg {
+    width: 28px;
+    height: 28px;
+}
+
+.notification-empty strong {
+    color: var(--notif-ink);
+    font-size: 15px;
+}
+
+.notification-empty p {
+    margin: 0;
+    color: var(--notif-muted);
+    font-size: 12px;
+}
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 760px) {
+
+    .notification-page {
+        padding: 22px;
+        border-radius: 15px;
+    }
+
+    .notification-header h1 {
+        font-size: 28px;
+    }
+
+    .notification-item {
+        gap: 13px;
+        padding: 16px;
+    }
+
+    .notification-meta {
+        gap: 8px;
+    }
+
+}
+
+@media (max-width: 560px) {
+
+    .notification-page {
+        padding: 17px;
+    }
+
+    .notification-header-icon {
+        display: none;
+    }
+
+    .notification-item {
+        display: grid;
+        grid-template-columns: 40px minmax(0,1fr);
+        gap: 12px;
+    }
+
+    .notification-item-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .notification-meta {
+        grid-column: 2;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .notification-time {
+        font-size: 10px;
+    }
+
+}
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+.notification-item:focus-visible {
+    outline: 3px solid rgba(11,118,107,.25);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .notification-item {
+        transition: none;
+    }
+
+    .notification-item:hover {
+        transform: none;
+    }
+}
 </style>
+
+
+<!-- ========================================
+     NOTIFICATION PAGE
+======================================== -->
+
+<section class="notification-page">
+
+    <!-- HEADER -->
+
+    <div class="notification-header">
+
+        <div>
+
+            <p class="customer-kicker">
+                LUMINA HOTEL / NOTIFICATIONS
+            </p>
+
+            <h1>Thông báo của bạn</h1>
+
+            <p class="notification-description">
+                Theo dõi thông tin đặt phòng,
+                thanh toán và các cập nhật từ Lumina Hotel.
+            </p>
+
+        </div>
+
+        <div
+            class="notification-header-icon"
+            aria-hidden="true"
+        >
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            >
+                <path
+                    d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                />
+                <path d="M10 21h4"/>
+            </svg>
+        </div>
+
+    </div>
+
+
+    <!-- DANH SÁCH THÔNG BÁO -->
+
+    <div class="notification-list-items">
+
+        {% for notification in notifications %}
+
+            <article
+                class="notification-item {% if not notification.is_read %}unread{% else %}is-read{% endif %}"
+                data-notification-id="{{ notification.pk }}"
+                data-read-url="{% url 'mark-customer-notification-read' notification.pk %}"
+                data-unread="{% if not notification.is_read %}1{% else %}0{% endif %}"
+                role="button"
+                tabindex="0"
+                aria-label="{{ notification.title }}"
+            >
+
+                <!-- ICON -->
+
+                <div
+                    class="notification-item-icon"
+                    aria-hidden="true"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <rect
+                            x="3"
+                            y="5"
+                            width="18"
+                            height="14"
+                            rx="2"
+                        />
+                        <path d="m3 7 9 6 9-6"/>
+                    </svg>
+                </div>
+
+
+                <!-- CONTENT -->
+
+                <div class="notification-content">
+
+                    <strong>
+                        {{ notification.title }}
+                    </strong>
+
+                    <p>
+                        {{ notification.message }}
+                    </p>
+
+                </div>
+
+
+                <!-- DATE & STATUS -->
+
+                <div class="notification-meta">
+
+                    <small class="notification-time">
+                        {{ notification.created_at|date:"d/m/Y H:i" }}
+                    </small>
+
+                    {% if not notification.is_read %}
+
+                        <span class="notification-status">
+                            Chưa đọc
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <!-- EMPTY STATE -->
+
+            <div class="notification-empty">
+
+                <div
+                    class="notification-empty-icon"
+                    aria-hidden="true"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path
+                            d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+                        />
+                        <path d="M10 21h4"/>
+                    </svg>
+                </div>
+
+                <strong>Chưa có thông báo nào</strong>
+
+                <p>
+                    Khi có cập nhật về đơn đặt phòng,
+                    thông báo sẽ xuất hiện tại đây.
+                </p>
+
+                <a
+                    class="customer-button secondary"
+                    href="{% url 'customer-home' %}"
+                >
+                    Quay về trang chủ
+                </a>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+
+<!-- ========================================
+     CSRF TOKEN
+======================================== -->
+
+<div hidden>
+    {% csrf_token %}
+</div>
+
+
+<!-- ========================================
+     JAVASCRIPT
+======================================== -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const items = document.querySelectorAll(
+        ".notification-item"
+    );
+
+    /* ====================================
+       ĐÁNH DẤU ĐÃ ĐỌC
+    ==================================== */
+
+    items.forEach(function (item) {
+
+        async function markAsRead() {
+
+            if (
+                item.dataset.unread !== "1" ||
+                item.dataset.marking === "1"
+            ) {
+                return;
+            }
+
+            item.dataset.marking = "1";
+
+            try {
+
+                const response = await fetch(
+                    item.dataset.readUrl,
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "X-CSRFToken": getCsrfToken(),
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+
+                        credentials: "same-origin"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (
+                    !response.ok ||
+                    !data.success
+                ) {
+                    throw new Error(
+                        "Không thể cập nhật thông báo."
+                    );
+                }
+
+                /* CẬP NHẬT CARD */
+
+                item.classList.remove("unread");
+                item.classList.add("is-read");
+
+                item.dataset.unread = "0";
+
+                const status = item.querySelector(
+                    ".notification-status"
+                );
+
+                if (status) {
+                    status.remove();
+                }
+
+                /* CẬP NHẬT BADGE TRÊN HEADER */
+
+                updateUnreadBadge(
+                    Number(data.unread_count) || 0
+                );
+
+            } catch (error) {
+
+                console.error(
+                    "Lỗi đánh dấu thông báo đã đọc:",
+                    error
+                );
+
+            } finally {
+
+                delete item.dataset.marking;
+
+            }
+
+        }
+
+        /* CLICK */
+
+        item.addEventListener(
+            "click",
+            markAsRead
+        );
+
+        /* KEYBOARD */
+
+        item.addEventListener(
+            "keydown",
+            function (event) {
+
+                if (
+                    event.key === "Enter" ||
+                    event.key === " "
+                ) {
+                    event.preventDefault();
+                    markAsRead();
+                }
+
+            }
+        );
+
+    });
+
+    /* ====================================
+       CẬP NHẬT SỐ THÔNG BÁO
+    ==================================== */
+
+    function updateUnreadBadge(count) {
+
+        const badges = document.querySelectorAll(
+            ".lumina-notification-count, " +
+            "[data-unread-count], " +
+            ".notification-badge"
+        );
+
+        badges.forEach(function (badge) {
+
+            badge.textContent =
+                count > 0 ? count : "";
+
+            if (count > 0) {
+
+                badge.removeAttribute("hidden");
+                badge.style.display = "";
+
+            } else {
+
+                badge.setAttribute(
+                    "hidden",
+                    "hidden"
+                );
+
+                badge.style.display = "none";
+
+            }
+
+        });
+
+    }
+
+    /* ====================================
+       LẤY CSRF TOKEN
+    ==================================== */
+
+    function getCsrfToken() {
+
+        const input = document.querySelector(
+            "[name=csrfmiddlewaretoken]"
+        );
+
+        if (input && input.value) {
+            return input.value;
+        }
+
+        const cookies = document.cookie.split(";");
+
+        for (let i = 0; i < cookies.length; i++) {
+
+            const cookie = cookies[i].trim();
+
+            if (cookie.startsWith("csrftoken=")) {
+
+                return decodeURIComponent(
+                    cookie.substring(
+                        "csrftoken=".length
+                    )
+                );
+
+            }
+
+        }
+
+        return "";
+    }
+
+});
+</script>
+
 {% endblock %}

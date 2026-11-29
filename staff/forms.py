@@ -4,7 +4,7 @@ from django.db.models import Q
 from PIL import Image, UnidentifiedImageError
 
 from accounts.models import Booking, ConsultationRequest, User
-from admin_panel.models import Amenity, Room, RoomType
+from admin_panel.models import Amenity, Room, RoomType, Villa
 
 
 class StaffRegistrationForm(UserCreationForm):
@@ -69,9 +69,7 @@ class BookingStatusForm(forms.ModelForm):
 
         # Luôn giữ phòng đã được tự động gán cho booking
         if booking.room:
-            room_queryset = room_queryset | Room.objects.filter(
-                pk=booking.room.pk
-            )
+            room_queryset = room_queryset | Room.objects.filter(pk=booking.room.pk)
 
         if booking.check_in and booking.check_out:
             conflicting_booking = Q(
@@ -95,10 +93,30 @@ class BookingStatusForm(forms.ModelForm):
             room_queryset = room_queryset.exclude(conflicting_booking)
 
         self.fields["room"].queryset = room_queryset.distinct()
+
     def clean(self):
         cleaned_data = super().clean()
-        
+
         return cleaned_data
+
+
+class RefundProofForm(forms.Form):
+    refund_proof = forms.FileField(
+        label="Ảnh chứng từ chuyển khoản hoàn tiền",
+        widget=forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
+    )
+
+    def clean_refund_proof(self):
+        proof = self.cleaned_data["refund_proof"]
+        if proof.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Ảnh chứng từ không được vượt quá 10MB.")
+        try:
+            with Image.open(proof) as image:
+                image.verify()
+        except (UnidentifiedImageError, OSError, ValueError):
+            raise forms.ValidationError("Chứng từ phải là một file ảnh hợp lệ.")
+        proof.seek(0)
+        return proof
 
 
 class CustomerUpdateForm(forms.ModelForm):
@@ -227,3 +245,28 @@ class RoomListingEditForm(RoomListingForm):
         if existing.exists():
             raise forms.ValidationError("Tiền tố này đã được dùng cho số phòng khác.")
         return prefix
+
+
+class VillaListingForm(forms.ModelForm):
+    images = MultipleImageField(
+        label="Hình ảnh villa",
+        required=False,
+        widget=MultipleFileInput(attrs={"multiple": True, "accept": "image/*"}),
+    )
+
+    class Meta:
+        model = Villa
+        fields = (
+            "name", "code", "description", "area_sqm", "price", "room_count",
+            "double_room_count", "single_room_count", "max_guests",
+            "double_room_max_guests", "single_room_max_guests", "amenities",
+            "is_active",
+        )
+        widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+
+    def clean_images(self):
+        images = self.cleaned_data.get("images", [])
+        for image in images:
+            if image.size > 20 * 1024 * 1024:
+                raise forms.ValidationError("Mỗi hình ảnh không được vượt quá 20MB.")
+        return images

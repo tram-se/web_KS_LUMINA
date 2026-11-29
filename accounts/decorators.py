@@ -2,6 +2,7 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
+from django.http import JsonResponse
 from django.shortcuts import redirect
 
 from .models import User
@@ -29,6 +30,14 @@ def area_role_required(area, role):
         def wrapped(request, *args, **kwargs):
             user = getattr(request, f"{area}_user", None)
             if user is None:
+                if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                    return JsonResponse(
+                        {
+                            "success": False,
+                            "message": "Bạn cần đăng nhập lại.",
+                        },
+                        status=401,
+                    )
                 login_url = "/staff/dang-nhap/" if area == "staff" else "/dang-nhap/"
                 return redirect_to_login(request.get_full_path(), login_url=login_url)
             if user.role != role:
