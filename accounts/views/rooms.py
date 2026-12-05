@@ -433,6 +433,7 @@ def room_list(request):
             )
             mixed_items = []
             total_capacity = 0
+            mixed_room_count = 0
             for item in available_items:
                 if remaining_guests <= 0 or remaining_room_inventory <= 0:
                     break
@@ -451,9 +452,24 @@ def room_list(request):
                     }
                 )
                 total_capacity += quantity * item["max_guests"]
+                mixed_room_count += quantity
                 remaining_guests -= quantity * room_capacity
                 remaining_room_inventory -= quantity
-            if mixed_items:
+            single_item_has_matching_suggestion = (
+                len(mixed_items) == 1
+                and any(
+                    not suggestion.get("is_mixed")
+                    and suggestion["room_type"].pk
+                    == mixed_items[0]["room_type"].pk
+                    and suggestion["suggested_quantity"] == mixed_room_count
+                    for suggestion in suggested_rooms
+                )
+            )
+            if mixed_items and (
+                len(mixed_items) > 1
+                or remaining_guests > 0
+                or not single_item_has_matching_suggestion
+            ):
                 mixed_price = sum(
                     item["quantity"]
                     * (
@@ -468,11 +484,11 @@ def room_list(request):
                     {
                         "is_mixed": True,
                         "items": mixed_items,
-                        "suggested_quantity": requested_quantity - remaining_room_inventory,
+                        "suggested_quantity": mixed_room_count,
                         "total_capacity": total_capacity,
                         "current_price": mixed_price,
                         "estimated_price_per_night": mixed_price,
-                        "available_quantity": requested_quantity - remaining_room_inventory,
+                        "available_quantity": mixed_room_count,
                         "shortage": max(guests - total_capacity, 0),
                         "guests": guests,
                     },
@@ -535,7 +551,9 @@ def room_list(request):
                         ),
                         "check_in": check_in,
                         "check_out": check_out,
-                        "villa": Villa.objects.filter(is_active=True).first(),
+                        "villa": Villa.objects.filter(is_active=True)
+                        .order_by("-created_at", "-pk")
+                        .first(),
                     }
 
             elif requested_quantity > total_available:
@@ -553,7 +571,9 @@ def room_list(request):
                     "hotel_shortage": True,
                     "check_in": check_in,
                     "check_out": check_out,
-                    "villa": Villa.objects.filter(is_active=True).first(),
+                    "villa": Villa.objects.filter(is_active=True)
+                    .order_by("-created_at", "-pk")
+                    .first(),
                 }
 
     # ================================================

@@ -8,6 +8,7 @@ from .auth import (
 )
 
 from .views.bookings import (
+    staff_booking_edit,
     staff_booking_detail,
     staff_bookings,
     staff_checkin_request_action,
@@ -16,6 +17,8 @@ from .views.bookings import (
     staff_refund_qr,
     staff_refund_qr_scan,
     staff_checkout,
+    staff_walkin_booking,
+    staff_booking_payment_qr,
 )
 
 from .views.chat import (
@@ -97,11 +100,26 @@ urlpatterns = [
         staff_bookings,
         name="staff-bookings",
     ),
+    path(
+        "staff/dat-phong-truc-tiep/",
+        staff_walkin_booking,
+        name="staff-walkin-booking",
+    ),
 
     path(
         "staff/dat-phong/<int:booking_id>/",
         staff_booking_detail,
         name="staff-booking-detail",
+    ),
+    path(
+        "staff/dat-phong/<int:booking_id>/chinh-sua/",
+        staff_booking_edit,
+        name="staff-booking-edit",
+    ),
+    path(
+        "staff/dat-phong/<int:booking_id>/thanh-toan/qr/",
+        staff_booking_payment_qr,
+        name="staff-booking-payment-qr",
     ),
 
     path(

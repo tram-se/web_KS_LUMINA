@@ -2,7 +2,10 @@ import os
 import socket
 from pathlib import Path
 
+from dotenv import dotenv_values
+
 BASE_DIR = Path(__file__).resolve().parent.parent
+LOCAL_ENV = dotenv_values(BASE_DIR / ".env")
 
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY", "dev-only-key-change-in-environment-7f3a9c2d"
@@ -93,18 +96,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 PAYMENT_BANK_ID = os.environ.get("PAYMENT_BANK_ID", "VCB")
 PAYMENT_BANK_ACCOUNT = os.environ.get("PAYMENT_BANK_ACCOUNT", "0123456789")
 PAYMENT_BANK_ACCOUNT_NAME = os.environ.get("PAYMENT_BANK_ACCOUNT_NAME", "LUMINA HOTEL")
-PAYMENT_WEBHOOK_TOKEN = os.environ.get("PAYMENT_WEBHOOK_TOKEN", "")
 # Để trống khi chạy trong mạng nội bộ để QR dùng đúng địa chỉ đang mở website.
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "").rstrip("/")
-MOMO_QR_IMAGE = os.environ.get("MOMO_QR_IMAGE", "payment/momo.jpg")
-MOMO_PARTNER_CODE = os.environ.get("MOMO_PARTNER_CODE", "")
-MOMO_ACCESS_KEY = os.environ.get("MOMO_ACCESS_KEY", "")
-MOMO_SECRET_KEY = os.environ.get("MOMO_SECRET_KEY", "")
-MOMO_API_URL = os.environ.get(
-    "MOMO_API_URL", "https://test-payment.momo.vn/v2/gateway/api/create"
-)
-MOMO_RETURN_URL = os.environ.get("MOMO_RETURN_URL", "")
-MOMO_IPN_URL = os.environ.get("MOMO_IPN_URL", "")
 DATA_UPLOAD_MAX_MEMORY_SIZE = None
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -136,15 +129,15 @@ EMAIL_USE_TLS = True
 EMAIL_USE_SSL = False
 
 # Gmail dùng để gửi email
-EMAIL_HOST_USER = os.environ.get(
-    "LUMINA_EMAIL_USER",
-    ""
+EMAIL_HOST_USER = (
+    LOCAL_ENV.get("LUMINA_EMAIL_USER")
+    or os.environ.get("LUMINA_EMAIL_USER", "")
 ).strip()
 
 # Google App Password
-EMAIL_HOST_PASSWORD = os.environ.get(
-    "LUMINA_EMAIL_APP_PASSWORD",
-    ""
+EMAIL_HOST_PASSWORD = (
+    LOCAL_ENV.get("LUMINA_EMAIL_APP_PASSWORD")
+    or os.environ.get("LUMINA_EMAIL_APP_PASSWORD", "")
 ).replace(" ", "").strip()
 
 # Tên hiển thị của người gửi

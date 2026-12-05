@@ -952,6 +952,15 @@ Chi tiết {{ booking.booking_code }}
 
       {% if booking.payment_status != 'PAID' %}
 
+        {% if booking.status == 'PENDING' and booking.payment_status == 'UNPAID' and not booking.is_walk_in %}
+          <a
+            class="customer-button secondary"
+            href="{% url 'customer-edit-booking' booking.pk %}"
+          >
+            Chỉnh sửa thông tin
+          </a>
+        {% endif %}
+
         <a
           class="customer-button"
           href="{% url 'booking-payment' booking.pk %}"

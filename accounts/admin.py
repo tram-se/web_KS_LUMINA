@@ -15,27 +15,8 @@ from .models import (
     Booking,
     ConsultationRequest,
     RoomReview,
-    VillaBooking,
-    VillaReview,
     User,
 )
-
-
-@admin.register(VillaBooking)
-class VillaBookingAdmin(admin.ModelAdmin):
-    """Lớp VillaBookingAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
-    list_display = ("booking_code", "villa", "customer", "check_in", "check_out", "status", "payment_status", "total_price")
-    list_filter = ("status", "payment_status", "villa")
-    search_fields = ("booking_code", "customer__full_name", "customer__email")
-    readonly_fields = ("booking_code", "created_at", "updated_at")
-
-
-@admin.register(VillaReview)
-class VillaReviewAdmin(admin.ModelAdmin):
-    """Lớp VillaReviewAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
-    list_display = ("villa", "customer", "booking", "rating", "created_at")
-    list_filter = ("rating", "villa")
-    search_fields = ("customer__full_name", "comment")
 
 from .staff_invitation import send_staff_invitation
 

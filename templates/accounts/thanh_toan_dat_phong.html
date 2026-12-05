@@ -787,9 +787,9 @@ Thanh toán {{ booking.booking_code }}
             aria-live="polite"
           >
             {% if booking.payment_status == 'PAID' %}
-              Thanh toán đã được SePay tự động xác nhận.
+              Thanh toán đã được  tự động xác nhận.
             {% else %}
-              Đang chờ SePay nhận giao dịch chuyển khoản.
+              Đang chờ nhận giao dịch chuyển khoản.
             {% endif %}
           </p>
 
@@ -797,7 +797,7 @@ Thanh toán {{ booking.booking_code }}
 
         <div class="payment-proof-box">
           <h3>Tải ảnh chuyển khoản (không bắt buộc)</h3>
-          <p>Ảnh chỉ được lưu làm đối chiếu. Hệ thống chỉ tự động duyệt khi SePay xác nhận giao dịch thật.</p>
+          <p>Ảnh chuyển khoản được lưu để đối chiếu thông tin thanh toán.</p>
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {{ proof_form.payment_proof }}

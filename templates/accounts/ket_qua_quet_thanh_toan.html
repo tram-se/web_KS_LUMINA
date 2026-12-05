@@ -28,12 +28,30 @@
     <div class="payment-result-success">
       {% if payment_pending %}
         <h1>Đã nhận diện booking</h1>
-        <p>Vui lòng đăng nhập, tải ảnh bill và chờ nhân viên xác nhận thanh toán.</p>
+        <p>Sau khi chuyển khoản, bạn có thể xác nhận để hệ thống ghi nhận thanh toán.</p>
+      {% elif booking.is_walk_in %}
+        <h1>Booking đã được xác nhận</h1>
+        <p>
+          {{ booking.booking_code }} đã tự động xác nhận sau khi quét QR.
+          {% if booking.status == 'CHECKED_IN' %}
+            Khách đã được check-in lúc {{ booking.actual_check_in_at|date:"H:i" }}.
+          {% else %}
+            Nhân viên sẽ check-in khi đến ngày nhận phòng.
+          {% endif %}
+        </p>
       {% else %}
         <h1>Thanh toán thành công</h1>
-        <p>{{ booking.booking_code }} đã được ghi nhận và xác nhận tự động.</p>
+        <p>
+          {{ booking.booking_code }} đã được ghi nhận theo xác nhận của bạn.
+        </p>
       {% endif %}
     </div>
+
+    {% if payment_pending and not booking.is_walk_in %}
+      <p class="payment-result-actions" role="status" aria-live="polite">
+        Đang chờ xác nhận thanh toán.
+      </p>
+    {% endif %}
 
     <section class="payment-bill">
       <p class="payment-bill-kicker">BOOKING CONFIRMATION</p>
@@ -59,7 +77,15 @@
         <div class="payment-bill-item">
           <small>Trạng thái</small>
           <strong>
-            {% if payment_pending %}Chờ gửi bill và xác nhận{% else %}Đã thanh toán · Đã xác nhận{% endif %}
+            {% if payment_pending %}
+              Chờ xác nhận thanh toán
+            {% elif booking.is_walk_in and booking.status == 'CHECKED_IN' %}
+              Đã thanh toán · Đã xác nhận · Đã check-in
+            {% elif booking.is_walk_in %}
+              Đã thanh toán · Đã xác nhận
+            {% else %}
+              Đã thanh toán · Đã xác nhận
+            {% endif %}
           </strong>
         </div>
       </div>

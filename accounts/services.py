@@ -1,7 +1,5 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
-import requests
-
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
@@ -10,60 +8,6 @@ from django.utils import timezone
 from admin_panel.models import Room
 
 from .models import Booking, Notification, User, VillaBooking
-
-
-def sepay_payment_qr_url(booking_code, amount):
-    """Build the bank QR URL used by SePay for an incoming payment."""
-    from urllib.parse import urlencode
-
-    return f"{settings.SEPAY_QR_URL}?{urlencode({
-        'acc': settings.PAYMENT_BANK_ACCOUNT,
-        'bank': settings.PAYMENT_BANK_ID,
-        'amount': int(amount),
-        'des': booking_code,
-        'template': 'compact',
-        'showinfo': 'true',
-        'holder': settings.PAYMENT_BANK_ACCOUNT_NAME,
-    })}"
-
-
-def request_sepay_refund(booking):
-    """Ask the configured SePay API to refund the original transaction."""
-    if not settings.SEPAY_REFUND_API_URL or not settings.SEPAY_API_TOKEN:
-        raise ValueError(
-            "Chưa cấu hình SEPAY_REFUND_API_URL và SEPAY_API_TOKEN trong file .env."
-        )
-    if not booking.payment_reference:
-        raise ValueError("Booking chưa có mã giao dịch SePay để hoàn tiền.")
-
-    response = requests.post(
-        settings.SEPAY_REFUND_API_URL,
-        headers={
-            "Authorization": f"Bearer {settings.SEPAY_API_TOKEN}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
-        json={
-            "transaction_id": booking.payment_reference,
-            "amount": int(booking.refund_amount),
-            "reason": f"Hoàn tiền booking {booking.booking_code}",
-        },
-        timeout=settings.SEPAY_REFUND_TIMEOUT,
-    )
-    if response.status_code not in (200, 201, 202):
-        raise ValueError(
-            f"SePay từ chối yêu cầu hoàn tiền (HTTP {response.status_code})."
-        )
-    try:
-        payload = response.json()
-    except ValueError as exc:
-        raise ValueError("SePay trả về dữ liệu hoàn tiền không hợp lệ.") from exc
-    if payload.get("success") is False or payload.get("status") in (
-        "failed",
-        "rejected",
-    ):
-        raise ValueError(payload.get("message") or "SePay không tạo được yêu cầu hoàn tiền.")
-    return payload
 
 
 def cancellation_summary(booking, at=None):
@@ -192,6 +136,21 @@ def mark_booking_paid(booking_id, payment_reference="", paid_at=None):
     if booking.status == Booking.Status.PENDING:
         booking.status = Booking.Status.CONFIRMED
         update_fields.append("status")
+
+    paid_date = (
+        timezone.localdate(booking.paid_at)
+        if timezone.is_aware(booking.paid_at)
+        else booking.paid_at.date()
+    )
+    checked_in = (
+        booking.is_walk_in
+        and booking.status == Booking.Status.CONFIRMED
+        and booking.check_in <= paid_date < booking.check_out
+    )
+    if checked_in:
+        booking.status = Booking.Status.CHECKED_IN
+        booking.actual_check_in_at = booking.paid_at
+        update_fields.extend(("status", "actual_check_in_at"))
     booking.save(update_fields=update_fields)
 
     assigned_room_ids = list(booking.room_assignments.values_list("room_id", flat=True))
@@ -199,7 +158,9 @@ def mark_booking_paid(booking_id, payment_reference="", paid_at=None):
         assigned_room_ids = [booking.room_id]
     Room.objects.filter(pk__in=assigned_room_ids).exclude(
         status=Room.Status.OCCUPIED
-    ).update(status=Room.Status.BOOKED)
+    ).update(
+        status=Room.Status.OCCUPIED if checked_in else Room.Status.BOOKED
+    )
 
     staff_users = User.objects.filter(
         role__in=(User.Role.STAFF, User.Role.ADMIN), is_active=True
@@ -210,7 +171,11 @@ def mark_booking_paid(booking_id, payment_reference="", paid_at=None):
                 recipient=staff_user,
                 booking=booking,
                 title="Đã nhận thanh toán tự động",
-                message=f"Booking {booking.booking_code} đã thanh toán đủ {booking.total_price:,.0f} VND.",
+                message=(
+                    f"Booking {booking.booking_code} đã thanh toán đủ "
+                    f"{booking.total_price:,.0f} VND."
+                    + (" Khách đã được tự động check-in." if checked_in else "")
+                ),
             )
             for staff_user in staff_users
         ]
@@ -218,8 +183,12 @@ def mark_booking_paid(booking_id, payment_reference="", paid_at=None):
     Notification.objects.create(
         recipient=booking.customer,
         booking=booking,
-        title="Thanh toán thành công",
-        message=f"Booking {booking.booking_code} đã được xác nhận sau khi nhận đủ tiền.",
+        title="Thanh toán và check-in thành công" if checked_in else "Thanh toán thành công",
+        message=(
+            f"Booking {booking.booking_code} đã được xác nhận và check-in."
+            if checked_in
+            else f"Booking {booking.booking_code} đã được xác nhận sau khi nhận đủ tiền."
+        ),
     )
     return booking, True
 

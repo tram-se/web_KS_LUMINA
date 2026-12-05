@@ -1,0 +1,69 @@
+{% extends "staff/nen_nhan_vien.html" %}
+{% block staff_title %}Chỉnh sửa booking{% endblock %}
+{% block staff_heading %}Chỉnh sửa booking {{ booking.booking_code }}{% endblock %}
+{% block staff_content %}
+  <style>
+    .edit-booking-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 20px;
+    }
+    .edit-booking-grid form p {
+      margin: 0 0 15px;
+    }
+    .edit-booking-grid form p label {
+      display: block;
+      margin-bottom: 6px;
+      color: #52615f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .edit-booking-grid form p input,
+    .edit-booking-grid form p select,
+    .edit-booking-grid form p textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #dce4e1;
+      border-radius: 4px;
+      font: inherit;
+    }
+    .edit-booking-grid .errorlist {
+      color: #a94f4f;
+      font-size: 12px;
+    }
+    @media (max-width: 850px) {
+      .edit-booking-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <a class="back-link" href="{% url 'staff-booking-detail' booking.pk %}">
+    ← Quay lại chi tiết đơn
+  </a>
+
+  <div class="edit-booking-grid" style="margin-top:20px">
+    <section class="data-card">
+      <h2>Thông tin cần chỉnh sửa</h2>
+      <form method="post">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {{ form.as_p }}
+        <button class="button primary full" type="submit">Lưu thông tin booking</button>
+      </form>
+    </section>
+
+    <aside class="data-card">
+      <p class="eyebrow">TRẠNG THÁI ĐƠN</p>
+      <h2>{{ booking.get_payment_status_display }}</h2>
+      <p class="muted">
+        Chức năng này chỉ dành cho đơn chưa thanh toán hoặc thanh toán chưa được xác nhận.
+        Sau khi thanh toán thành công, thông tin đơn sẽ được khóa.
+      </p>
+      <p class="muted">
+        Tổng tiền sẽ được tính lại theo ngày nhận phòng và hạng phòng được chọn.
+      </p>
+    </aside>
+  </div>
+{% endblock %}

@@ -19,19 +19,18 @@ from .views.profile import (
     mark_customer_notification_read,
 )
 from .views.booking import (
-    bank_payment_webhook,
     booking_invoice,
     booking_payment,
     booking_payment_qr,
-    booking_payment_result,
     booking_payment_status,
     booking_qr,
     booking_qr_scan,
     customer_booking_detail,
+    customer_edit_booking,
     customer_cancel_booking,
     customer_checkout,
-    momo_ipn,
     payment_qr_scan,
+    payment_confirmation_api,
 )
 from .views.profile import (
     customer_consultation,
@@ -79,6 +78,11 @@ urlpatterns = [
         name="customer-booking-detail",
     ),
     path(
+        "customer/dat-phong/<int:booking_id>/chinh-sua/",
+        customer_edit_booking,
+        name="customer-edit-booking",
+    ),
+    path(
         "customer/dat-phong/<int:booking_id>/huy/",
         customer_cancel_booking,
         name="customer-cancel-booking",
@@ -117,29 +121,30 @@ urlpatterns = [
     ),
     path("thanh-toan/qr/<str:token>/", payment_qr_scan, name="payment-qr-scan"),
     path(
-        "dat-phong/<int:booking_id>/hoa-don/", booking_invoice, name="booking-invoice"
+        "api/payments/<str:token>/confirm/",
+        payment_confirmation_api,
+        name="payment-confirmation-api",
     ),
     path(
-        "thanh-toan/momo/ket-qua/<int:booking_id>/",
-        booking_payment_result,
-        name="booking-payment-result",
+        "dat-phong/<int:booking_id>/hoa-don/", booking_invoice, name="booking-invoice"
     ),
-    path("thanh-toan/momo/ipn/", momo_ipn, name="momo-ipn"),
     path(
         "thanh-toan/trang-thai/<int:booking_id>/",
         booking_payment_status,
         name="booking-payment-status",
     ),
-    path("thanh-toan/webhook/", bank_payment_webhook, name="bank-payment-webhook"),
-    path("thanh-toan/sepay/webhook/", bank_payment_webhook, name="sepay-webhook"),
     path(
         "customer/tu-van/",
         customer_consultation,
         name="customer-consultation",
     ),
-    # THÊM ĐƯỜNG DẪN API CHAT TẠI ĐÂY
-    path("api/send-chat/", send_customer_chat, name="send-customer-chat"),
-    path("api/get-chat/", get_customer_chat_messages, name="get-customer-chat"),
+    path(
+        "api/send-chat/",
+        send_customer_chat,
+        name="send-customer-chat",
+    ),
+    path("api/get-chat/", get_customer_chat_messages,
+          name="get-customer-chat"),
     path(
         "customer/thong-bao/<int:notification_id>/da-doc/",
         mark_customer_notification_read,

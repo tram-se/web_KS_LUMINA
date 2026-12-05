@@ -312,18 +312,6 @@ class Booking(models.Model):
         null=True
     )
 
-    momo_order_id = models.CharField(
-        "MoMo order ID",
-        max_length=100,
-        blank=True
-    )
-
-    momo_request_id = models.CharField(
-        "MoMo request ID",
-        max_length=100,
-        blank=True
-    )
-
     paid_at = models.DateTimeField(
         "Thời điểm thanh toán",
         null=True,
@@ -345,6 +333,11 @@ class Booking(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.PENDING
+    )
+
+    is_walk_in = models.BooleanField(
+        "Đặt trực tiếp tại quầy",
+        default=False,
     )
 
     notes = models.TextField(

@@ -1,0 +1,157 @@
+{% extends "accounts/nen_khach_hang.html" %}
+
+{% block customer_title %}Chỉnh sửa {{ booking.booking_code }}{% endblock %}
+
+{% block customer_content %}
+<style>
+.booking-back {
+  display: inline-block;
+  margin-bottom: 20px;
+  color: var(--customer-teal);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.edit-booking {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--customer-line);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--customer-shadow);
+}
+
+.edit-booking h1 {
+  margin: 0 0 8px;
+  color: var(--customer-ink);
+  font: normal 32px Georgia, serif;
+}
+
+.edit-booking-intro {
+  margin: 0 0 22px;
+  color: var(--customer-muted);
+  line-height: 1.7;
+}
+
+.edit-booking form p {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.edit-booking label {
+  color: var(--customer-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.edit-booking input:not([type="file"]),
+.edit-booking textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--customer-line);
+  border-radius: 8px;
+  color: var(--customer-ink);
+  font: inherit;
+}
+
+.edit-booking input[type="file"] {
+  font: inherit;
+}
+
+.edit-booking textarea {
+  min-height: 100px;
+}
+
+.edit-booking .helptext {
+  color: var(--customer-muted);
+  font-size: 12px;
+}
+
+.edit-booking ul.errorlist,
+.edit-booking .errorlist {
+  margin: 0;
+  padding-left: 18px;
+  color: #a63b32;
+  font-size: 13px;
+}
+
+.edit-booking-nonfield {
+  margin-bottom: 18px;
+  color: #a63b32;
+}
+
+.edit-booking-files {
+  margin: 0 0 22px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--customer-paper);
+  color: var(--customer-muted);
+  font-size: 13px;
+}
+
+.edit-booking-files a {
+  color: var(--customer-teal);
+  font-weight: 700;
+}
+
+.edit-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+@media(max-width: 600px) {
+  .edit-booking {
+    padding: 20px;
+  }
+
+  .edit-booking h1 {
+    font-size: 27px;
+  }
+}
+</style>
+
+<a class="booking-back" href="{% url 'customer-booking-detail' booking.pk %}">
+  ← Quay lại chi tiết đặt phòng
+</a>
+
+<section class="edit-booking">
+  <h1>Chỉnh sửa thông tin đặt phòng</h1>
+  <p class="edit-booking-intro">
+    Đơn {{ booking.booking_code }} chưa thanh toán. Bạn có thể cập nhật thông tin khách,
+    ngày lưu trú và ghi chú. Số lượng phòng được giữ nguyên; tổng tiền sẽ được tính lại
+    theo ngày nhận phòng mới.
+  </p>
+
+  <div class="edit-booking-files">
+    {% if booking.id_card_front_image or booking.id_card_back_image %}
+      <strong>Ảnh CCCD hiện tại của khách đại diện:</strong>
+      {% if booking.id_card_front_image %}
+        <a href="{{ booking.id_card_front_image.url }}" target="_blank" rel="noopener noreferrer">Mặt trước</a>
+      {% endif %}
+      {% if booking.id_card_back_image %}
+        <a href="{{ booking.id_card_back_image.url }}" target="_blank" rel="noopener noreferrer">Mặt sau</a>
+      {% endif %}
+      <div>Không tải ảnh mới nếu muốn giữ ảnh hiện tại.</div>
+    {% else %}
+      Bạn có thể bổ sung ảnh CCCD mới nếu cần.
+    {% endif %}
+  </div>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="edit-booking-nonfield">{{ form.non_field_errors }}</div>
+    {% endif %}
+    {{ form.as_p }}
+    <div class="edit-booking-actions">
+      <button class="customer-button" type="submit">Lưu thay đổi</button>
+      <a class="customer-button secondary" href="{% url 'customer-booking-detail' booking.pk %}">Hủy</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

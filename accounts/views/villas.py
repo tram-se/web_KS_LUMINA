@@ -17,7 +17,6 @@ from reportlab.lib import colors
 from accounts.decorators import customer_required
 from accounts.forms import VillaBookingForm, VillaReviewForm
 from accounts.models import VillaBooking, VillaReview
-from accounts.services import mark_villa_booking_paid
 from admin_panel.models import Villa
 from .common import _public_absolute_url
 
@@ -132,10 +131,18 @@ def villa_payment_qr_scan(request, token):
             {"error": "Booking Villa đã bị hủy."},
             status=400,
         )
-    booking, _ = mark_villa_booking_paid(
-        booking.pk, f"SIM-{booking.booking_code}"
+    return render(
+        request,
+        "accounts/ket_qua_quet_thanh_toan.html",
+        {
+            "booking": booking,
+            "payment_pending": (
+                booking.payment_status != VillaBooking.PaymentStatus.PAID
+            ),
+            "is_villa": True,
+            "nights": (booking.check_out - booking.check_in).days,
+        },
     )
-    return redirect("villa-booking-detail", booking_id=booking.pk)
 
 
 @customer_required

@@ -558,6 +558,16 @@ Chi tiết đơn {{ booking.booking_code }}
 
   <section class="data-card action-card">
 
+    {% if booking.payment_status != 'PAID' and booking.status != 'CANCELLED' %}
+      <a
+        class="button secondary full"
+        href="{% url 'staff-booking-edit' booking.pk %}"
+        style="margin-bottom:12px"
+      >
+        Chỉnh sửa thông tin đơn
+      </a>
+    {% endif %}
+
     {% if booking.status == 'CANCELLED' %}
       <div class="note-box" style="margin-top:0">
         <strong>Thông tin hủy và hoàn tiền</strong>
@@ -566,11 +576,11 @@ Chi tiết đơn {{ booking.booking_code }}
         <p>Đã thanh toán: {{ booking.paid_amount|floatformat:0 }} VNĐ · Hoàn {{ booking.refund_rate }}%: <strong>{{ booking.refund_amount|floatformat:0 }} VNĐ</strong></p>
         <p>Trạng thái: {{ booking.get_refund_status_display }}</p>
         {% if booking.refund_status == 'PENDING' %}
-          <p>Hệ thống sẽ gửi yêu cầu hoàn tiền qua SePay bằng giao dịch đã nhận.</p>
+          <p>Vui lòng tải chứng từ hoàn tiền để lưu hồ sơ thanh toán.</p>
           <form method="post" action="{% url 'staff-refund-action' booking.pk %}">
             {% csrf_token %}
             <button class="button primary full" type="submit">
-              Hoàn tiền qua SePay
+              Xác nhận hoàn tiền
             </button>
           </form>
         {% elif booking.refund_status == 'REFUNDED' %}
@@ -591,11 +601,29 @@ Chi tiết đơn {{ booking.booking_code }}
 
     {% if booking.payment_status == 'PENDING' %}
       <div class="note-box" style="margin-top:10px">
-        Thanh toán đang chờ SePay xác nhận. Admin và nhân viên không cần duyệt thủ công.
+        Thanh toán đang chờ xác nhận.
       </div>
     {% elif booking.payment_status == 'PAID' %}
       <div class="note-box" style="margin-top:10px">
-        SePay đã xác nhận thanh toán tự động. Booking đã được duyệt.
+        Thanh toán đã được xác nhận. Booking đã được duyệt.
+      </div>
+    {% endif %}
+
+    {% if booking.payment_status != 'PAID' and booking.status != 'CANCELLED' %}
+      <div class="note-box" style="margin-top:16px;text-align:center">
+        <strong>Mời khách quét QR để thanh toán</strong>
+        <p class="muted">
+          {% if booking.is_walk_in %}
+            Booking sẽ tự xác nhận khi khách quét QR; nếu nhận phòng hôm nay, hệ thống check-in luôn.
+          {% else %}
+            Sau khi xác nhận thanh toán trên điện thoại, tải lại trang để xem trạng thái mới.
+          {% endif %}
+        </p>
+        <img
+          src="{% url 'staff-booking-payment-qr' booking.pk %}"
+          alt="QR thanh toán booking {{ booking.booking_code }}"
+          style="display:block;width:min(100%,280px);margin:12px auto"
+        >
       </div>
     {% endif %}
 

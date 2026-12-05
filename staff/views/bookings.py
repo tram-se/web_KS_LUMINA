@@ -2,6 +2,7 @@ from io import BytesIO
 
 from datetime import date, timedelta
 import json
+import uuid
 
 # pyrefly: ignore [missing-import]
 from django.contrib import messages
@@ -19,6 +20,8 @@ from accounts.decorators import staff_required
 from accounts.chatbot import generate_bot_response, parse_intent
 from accounts.models import (
     Booking,
+    BookingGuest,
+    BookingRoom,
     ChatMessage,
     ChatRoom,
     CheckInRequest,
@@ -27,16 +30,23 @@ from accounts.models import (
     User,
     VillaBooking,
 )
-from accounts.views.common import _branded_qr_png, _public_absolute_url
+from accounts.views.common import (
+    _branded_qr_png,
+    _public_absolute_url,
+    _room_price,
+    _available_rooms,
+)
 from admin_panel.models import Room, RoomImage, RoomPrice, RoomType
 
 from ..forms import (
+    BookingEditForm,
     BookingStatusForm,
     ConsultationStatusForm,
     CustomerUpdateForm,
     RoomListingEditForm,
     RoomListingForm,
     RefundProofForm,
+    WalkInBookingForm,
 )
 from accounts.services import (
     cancel_booking,
@@ -104,7 +114,304 @@ def staff_bookings(request):
     )
 
 
+@staff_required
+def staff_walkin_booking(request):
+    """Create an on-site booking for one currently available physical room."""
+    now = timezone.now()
+    if timezone.is_aware(now):
+        now = timezone.localtime(now)
+    today = now.date()
+    initial = {
+        "check_in": today,
+        "check_out": today + timedelta(days=1),
+        "check_in_time": now.time().replace(second=0, microsecond=0),
+    }
+    if request.method == "GET":
+        for field_name in ("check_in", "check_out"):
+            raw_value = request.GET.get(field_name)
+            if raw_value:
+                try:
+                    initial[field_name] = date.fromisoformat(raw_value)
+                except ValueError:
+                    pass
+        if initial["check_out"] <= initial["check_in"]:
+            initial["check_out"] = initial["check_in"] + timedelta(days=1)
+
+    form = WalkInBookingForm(
+        request.POST or None,
+        request.FILES or None,
+        initial=initial if request.method == "GET" else None,
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        booking = None
+        with transaction.atomic():
+            room = (
+                _available_rooms(data["check_in"], data["check_out"])
+                .select_for_update()
+                .select_related("room_type")
+                .filter(pk=data["room"].pk)
+                .first()
+            )
+            if room is None:
+                form.add_error(
+                    "room",
+                    "Phòng vừa được đặt hoặc không còn trống trong thời gian này. "
+                    "Vui lòng kiểm tra lại.",
+                )
+            else:
+                price = _room_price(room.room_type, data["check_in"])
+                if price is None:
+                    form.add_error(
+                        None,
+                        "Hạng phòng chưa có giá áp dụng cho ngày nhận phòng.",
+                    )
+                else:
+                    try:
+                        customer = _get_or_create_walkin_customer(data)
+                    except ValueError as exc:
+                        form.add_error("guest_email", str(exc))
+                    else:
+                        nights = (data["check_out"] - data["check_in"]).days
+                        booking = Booking.objects.create(
+                            customer=customer,
+                            guest_full_name=data["guest_full_name"].strip(),
+                            guest_phone=data["guest_phone"],
+                            guest_id_number=data["guest_id_number"].strip(),
+                            id_card_front_image=data["id_card_front_image"],
+                            id_card_back_image=data["id_card_back_image"],
+                            room=room,
+                            booking_code=(
+                                f"BK-{data['check_in']:%Y%m%d}-"
+                                f"{uuid.uuid4().hex[:6].upper()}"
+                            ),
+                            room_type=room.room_type.name,
+                            check_in=data["check_in"],
+                            check_in_time=data["check_in_time"],
+                            check_out=data["check_out"],
+                            check_out_time=data["check_out_time"],
+                            guest_count=data["guest_count"],
+                            room_quantity=1,
+                            total_price=price.price * nights,
+                            is_walk_in=True,
+                            notes=data["notes"].strip(),
+                        )
+                        BookingRoom.objects.create(booking=booking, room=room)
+                        BookingGuest.objects.create(
+                            booking=booking,
+                            guest_number=1,
+                            full_name=data["guest_full_name"].strip(),
+                            phone=data["guest_phone"],
+                            id_number=data["guest_id_number"].strip(),
+                        )
+                        for number in range(2, data["guest_count"] + 1):
+                            BookingGuest.objects.create(
+                                booking=booking,
+                                guest_number=number,
+                                full_name=data[f"guest_{number}_full_name"].strip(),
+                                phone=data[f"guest_{number}_phone"].strip(),
+                                id_number=data[f"guest_{number}_id_number"].strip(),
+                            )
+                        Room.objects.filter(pk=room.pk).update(
+                            status=Room.Status.DEPOSIT
+                        )
+
+        if booking:
+            messages.success(
+                request,
+                f"Đã tạo booking {booking.booking_code}. "
+                "Mời khách quét QR tại chi tiết đơn để thanh toán.",
+            )
+            return redirect("staff-booking-detail", booking_id=booking.pk)
+
+    check_in_display = initial["check_in"]
+    check_out_display = initial["check_out"]
+    if request.method == "POST":
+        try:
+            check_in_display = date.fromisoformat(request.POST.get("check_in", ""))
+        except ValueError:
+            pass
+        try:
+            check_out_display = date.fromisoformat(request.POST.get("check_out", ""))
+        except ValueError:
+            pass
+
+    available_rooms = list(form.fields["room"].queryset)
+    available_room_groups = []
+    for room in available_rooms:
+        room_type_name = room.room_type.name
+        group = next(
+            (
+                item
+                for item in available_room_groups
+                if item["name"] == room_type_name
+            ),
+            None,
+        )
+        if group is None:
+            group = {"name": room_type_name, "rooms": []}
+            available_room_groups.append(group)
+        group["rooms"].append(room)
+
+    return render(
+        request,
+        "staff/tao_dat_phong_truc_tiep.html",
+        {
+            "form": form,
+            "check_in": check_in_display,
+            "check_out": check_out_display,
+            "available_rooms": available_rooms,
+            "available_room_groups": available_room_groups,
+        },
+    )
+
+
+def _get_or_create_walkin_customer(data):
+    """Reuse a matching customer profile or create a login-disabled walk-in profile."""
+    email = data.get("guest_email", "")
+    customer = None
+    if email:
+        customer = User.objects.filter(email__iexact=email).first()
+        if customer and customer.role != User.Role.CUSTOMER:
+            raise ValueError("Email này đang được dùng cho tài khoản nhân viên.")
+    if customer is None:
+        customer = User.objects.filter(
+            phone_number=data["guest_phone"],
+            role=User.Role.CUSTOMER,
+        ).first()
+
+    if customer:
+        if customer.phone_number != data["guest_phone"]:
+            raise ValueError(
+                "Email này đã được gắn với một số điện thoại khác."
+            )
+        if email and customer.email.casefold() != email.casefold():
+            raise ValueError(
+                "Số điện thoại này đã được gắn với một email khác."
+            )
+        return customer
+
+    token = uuid.uuid4().hex
+    customer = User(
+        username=f"walkin_{token}",
+        full_name=data["guest_full_name"].strip(),
+        email=email or f"walkin-{token}@guest.lumina.invalid",
+        phone_number=data["guest_phone"],
+        role=User.Role.CUSTOMER,
+    )
+    customer.set_unusable_password()
+    customer.save()
+    return customer
+
+
 # Sơ đồ phòng / Room Map
+@staff_required
+def staff_booking_edit(request, booking_id):
+    """Edit guest and stay information before payment is completed."""
+    booking = get_object_or_404(
+        Booking.objects.select_related("customer", "room"),
+        pk=booking_id,
+    )
+    allowed_statuses = (
+        Booking.PaymentStatus.UNPAID,
+        Booking.PaymentStatus.PENDING,
+        Booking.PaymentStatus.REJECTED,
+    )
+    if booking.status == Booking.Status.CANCELLED or booking.payment_status not in allowed_statuses:
+        messages.error(request, "Đơn đã thanh toán hoặc đã hủy không thể chỉnh sửa.")
+        return redirect("staff-booking-detail", booking_id=booking.pk)
+
+    form = BookingEditForm(request.POST or None, instance=booking)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        room = data["room"]
+        check_in = data["check_in"]
+        check_out = data["check_out"]
+        if check_out <= check_in:
+            form.add_error("check_out", "Ngày trả phòng phải sau ngày nhận phòng.")
+        else:
+            price = _room_price(room.room_type, check_in)
+            if price is None:
+                form.add_error(
+                    None,
+                    "Hạng phòng chưa có giá áp dụng cho ngày nhận phòng.",
+                )
+            else:
+                nights = (check_out - check_in).days
+                with transaction.atomic():
+                    locked = Booking.objects.select_for_update().select_related(
+                        "customer", "room"
+                    ).get(pk=booking.pk)
+                    old_room = locked.room
+                    locked.guest_full_name = data["guest_full_name"].strip()
+                    locked.guest_phone = data["guest_phone"].strip()
+                    locked.guest_id_number = data["guest_id_number"].strip()
+                    locked.check_in = check_in
+                    locked.check_in_time = data["check_in_time"]
+                    locked.check_out = check_out
+                    locked.check_out_time = data["check_out_time"]
+                    locked.guest_count = data["guest_count"]
+                    locked.room = room
+                    locked.room_type = room.room_type.name
+                    locked.total_price = price.price * nights
+                    locked.notes = data["notes"].strip()
+                    locked.save()
+
+                    customer = locked.customer
+                    customer.full_name = locked.guest_full_name
+                    customer.phone_number = locked.guest_phone
+                    customer.save(update_fields=("full_name", "phone_number"))
+
+                    BookingRoom.objects.filter(booking=locked).exclude(
+                        room=room
+                    ).delete()
+                    BookingRoom.objects.update_or_create(
+                        booking=locked,
+                        room=room,
+                        defaults={},
+                    )
+
+                    if old_room and old_room.pk != room.pk:
+                        old_room.status = Room.Status.AVAILABLE
+                        old_room.save(update_fields=("status",))
+                    room.status = Room.Status.DEPOSIT
+                    room.save(update_fields=("status",))
+
+                    BookingGuest.objects.filter(booking=locked).delete()
+                    BookingGuest.objects.create(
+                        booking=locked,
+                        guest_number=1,
+                        full_name=locked.guest_full_name,
+                        phone=locked.guest_phone,
+                        id_number=locked.guest_id_number,
+                    )
+                    for number in range(2, locked.guest_count + 1):
+                        BookingGuest.objects.create(
+                            booking=locked,
+                            guest_number=number,
+                            full_name=data[f"guest_{number}_full_name"].strip(),
+                            phone=data[f"guest_{number}_phone"].strip(),
+                            id_number=data[f"guest_{number}_id_number"].strip(),
+                        )
+
+                messages.success(request, f"Đã chỉnh sửa booking {booking.booking_code}.")
+                return redirect("staff-booking-detail", booking_id=booking.pk)
+
+    additional_guests = [
+        guest for guest in booking.guests.all()
+        if guest.guest_number > 1
+    ]
+    return render(
+        request,
+        "staff/chinh_sua_dat_phong.html",
+        {
+            "booking": booking,
+            "form": form,
+            "additional_guests": additional_guests,
+        },
+    )
+
+
 @staff_required
 def staff_booking_detail(request, booking_id):
     """View staff booking detail, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
@@ -119,6 +426,7 @@ def staff_booking_detail(request, booking_id):
         ),
         pk=booking_id,
     )
+    original_status = booking.status
 
     form = BookingStatusForm(
         request.POST or None,
@@ -131,14 +439,14 @@ def staff_booking_detail(request, booking_id):
 
     if request.method == "POST" and form.is_valid():
         if (
-            booking.status == Booking.Status.CANCELLED
+            original_status == Booking.Status.CANCELLED
             and form.cleaned_data["status"] != Booking.Status.CANCELLED
         ):
             messages.error(request, "Booking đã hủy không thể mở lại.")
             return redirect("staff-booking-detail", booking_id=booking.pk)
         if (
             form.cleaned_data["status"] == Booking.Status.CANCELLED
-            and booking.status != Booking.Status.CANCELLED
+            and original_status != Booking.Status.CANCELLED
         ):
             try:
                 cancel_booking(
@@ -151,6 +459,22 @@ def staff_booking_detail(request, booking_id):
             else:
                 messages.success(request, f"Đã hủy booking {booking.booking_code}.")
             return redirect("staff-booking-detail", booking_id=booking.pk)
+        if (
+            form.cleaned_data["status"] == Booking.Status.CHECKED_IN
+            and original_status != Booking.Status.CHECKED_IN
+        ):
+            now = timezone.now()
+            today = (
+                timezone.localtime(now).date()
+                if timezone.is_aware(now)
+                else now.date()
+            )
+            if not (booking.check_in <= today < booking.check_out):
+                messages.error(
+                    request,
+                    "Chỉ có thể check-in trong khoảng ngày lưu trú của booking.",
+                )
+                return redirect("staff-booking-detail", booking_id=booking.pk)
         with transaction.atomic():
             locked_booking = Booking.objects.select_for_update().get(
                 pk=booking.pk
@@ -168,13 +492,16 @@ def staff_booking_detail(request, booking_id):
 
             locked_booking.status = form.cleaned_data["status"]
             locked_booking.notes = form.cleaned_data["notes"]
+            update_fields = ["status", "notes", "updated_at"]
+            if (
+                locked_booking.status == Booking.Status.CHECKED_IN
+                and previous_status != Booking.Status.CHECKED_IN
+            ):
+                locked_booking.actual_check_in_at = timezone.now()
+                update_fields.append("actual_check_in_at")
 
             locked_booking.save(
-                update_fields=(
-                    "status",
-                    "notes",
-                    "updated_at"
-                )
+                update_fields=update_fields
             )
 
             # Xác nhận đặt phòng
@@ -192,6 +519,17 @@ def staff_booking_detail(request, booking_id):
                     pk__in=room_ids
                 ).update(
                     status=Room.Status.BOOKED
+                )
+            elif locked_booking.status == Booking.Status.CHECKED_IN:
+                room_ids = [
+                    assignment.room_id
+                    for assignment in assigned_rooms
+                    if assignment
+                ]
+                if locked_booking.room_id and not room_ids:
+                    room_ids = [locked_booking.room_id]
+                Room.objects.filter(pk__in=room_ids).update(
+                    status=Room.Status.OCCUPIED
                 )
 
             # Hủy đặt phòng
@@ -342,6 +680,33 @@ def staff_booking_detail(request, booking_id):
             ),
         },
     )
+
+
+@staff_required
+def staff_booking_payment_qr(request, booking_id):
+    booking = get_object_or_404(
+        Booking.objects.exclude(status=Booking.Status.CANCELLED),
+        pk=booking_id,
+        payment_status__in=(
+            Booking.PaymentStatus.UNPAID,
+            Booking.PaymentStatus.PENDING,
+            Booking.PaymentStatus.REJECTED,
+        ),
+    )
+    scan_url = _public_absolute_url(
+        request,
+        reverse("payment-qr-scan", kwargs={"token": booking.qr_token}),
+    )
+    image = _branded_qr_png(
+        scan_url,
+        color="#0e716b",
+        label="LUMINA",
+        subtitle="THANH TOÁN ĐẶT PHÒNG",
+    )
+    output = BytesIO()
+    image.save(output, format="PNG")
+    return HttpResponse(output.getvalue(), content_type="image/png")
+
 
 # Xử lý yêu cầu Check-in
 

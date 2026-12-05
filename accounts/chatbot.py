@@ -215,7 +215,7 @@ def generate_bot_response(room, user_text):
             "Em có thể giải đáp nhanh thông tin từ CSDL cho Quý khách:\n"
             "• Xem Bảng giá & Tiện ích các hạng phòng (Deluxe, Couple, Ban công...)\n"
             "• Kiểm tra số lượng phòng trống theo ngày\n"
-            "• Hướng dẫn Đặt phòng & Thanh toán MoMo / Ngân hàng\n"
+            "• Hướng dẫn Đặt phòng & Thanh toán chuyển khoản ngân hàng\n"
             "• Kết nối với Nhân viên tư vấn Lễ tân\n\n"
             "Quý khách cần em hỗ trợ câu hỏi nào ạ? ❤️"
         )

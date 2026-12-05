@@ -1,10 +1,6 @@
-import hashlib
-import hmac
 import json
-import logging
-import re
 import uuid
-from datetime import date, datetime
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 
@@ -19,10 +15,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
-from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 import qrcode
-import requests
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -43,6 +38,7 @@ from ..forms import (
 )
 from ..models import (
     Booking,
+    BookingGuest,
     BookingRoom,
     ChatMessage,
     ChatRoom,
@@ -57,6 +53,7 @@ from ..services import (
     cancel_booking,
     checkout_booking,
     mark_booking_paid,
+    mark_villa_booking_paid,
 )
 
 
@@ -64,9 +61,6 @@ from ..services import (
 
 from .common import *
 from .common import _booking_confirmation_pdf
-
-logger = logging.getLogger(__name__)
-
 
 @customer_required
 def customer_booking_detail(request, booking_id):
@@ -107,6 +101,191 @@ def customer_booking_detail(request, booking_id):
             "review_room_type_id": review_room_type_id,
             "cancellation": cancellation,
         },
+    )
+
+
+@customer_required
+def customer_edit_booking(request, booking_id):
+    """Allow customers to edit booking details before payment is submitted."""
+    booking = get_object_or_404(
+        Booking.objects.select_related("customer", "room").prefetch_related(
+            "guests", "room_assignments__room__room_type"
+        ),
+        pk=booking_id,
+        customer=request.customer_user,
+    )
+    if (
+        booking.status != Booking.Status.PENDING
+        or booking.payment_status != Booking.PaymentStatus.UNPAID
+        or booking.is_walk_in
+    ):
+        messages.error(request, "Đơn đặt phòng không còn trong trạng thái có thể chỉnh sửa.")
+        return redirect("customer-booking-detail", booking_id=booking.pk)
+
+    form = BookingRequestForm(
+        request.POST or None,
+        request.FILES or None,
+        booking=booking,
+    )
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        no_longer_editable = False
+        with transaction.atomic():
+            locked_booking = get_object_or_404(
+                Booking.objects.select_for_update(),
+                pk=booking.pk,
+                customer=request.customer_user,
+            )
+            if (
+                locked_booking.status != Booking.Status.PENDING
+                or locked_booking.payment_status != Booking.PaymentStatus.UNPAID
+                or locked_booking.is_walk_in
+            ):
+                no_longer_editable = True
+            else:
+                room_ids = list(
+                    locked_booking.room_assignments.values_list("room_id", flat=True)
+                )
+                if not room_ids and locked_booking.room_id:
+                    room_ids = [locked_booking.room_id]
+                rooms = list(
+                    Room.objects.select_for_update()
+                    .select_related("room_type")
+                    .filter(pk__in=room_ids)
+                )
+                room_type = rooms[0].room_type if rooms else None
+                if len(rooms) < locked_booking.room_quantity:
+                    form.add_error(
+                        None,
+                        "Không thể xác định đủ phòng của đơn này. Vui lòng liên hệ khách sạn.",
+                    )
+                elif room_type and data["guest_count"] > (
+                    room_type.max_guests * locked_booking.room_quantity
+                ):
+                    form.add_error(
+                        "guest_count",
+                        f"Hạng phòng này chỉ phục vụ tối đa "
+                        f"{room_type.max_guests * locked_booking.room_quantity} khách.",
+                    )
+                elif Booking.objects.filter(
+                    Q(room_id__in=room_ids)
+                    | Q(room_assignments__room_id__in=room_ids),
+                    check_in__lt=data["check_out"],
+                    check_out__gt=data["check_in"],
+                ).exclude(pk=locked_booking.pk).exclude(
+                    status__in=(Booking.Status.CANCELLED, Booking.Status.CHECKED_OUT)
+                ).exists():
+                    form.add_error(
+                        None,
+                        "Phòng đã được đặt trong khoảng ngày mới. Vui lòng chọn ngày khác.",
+                    )
+                else:
+                    price = (
+                        RoomPrice.objects.filter(
+                            room_type=room_type,
+                            is_active=True,
+                            valid_from__lte=data["check_in"],
+                        )
+                        .filter(
+                            Q(valid_to__isnull=True)
+                            | Q(valid_to__gte=data["check_in"])
+                        )
+                        .order_by("-valid_from")
+                        .first()
+                        if room_type
+                        else None
+                    )
+                    if not price:
+                        form.add_error(
+                            None,
+                            "Hạng phòng chưa có giá áp dụng cho ngày nhận phòng mới.",
+                        )
+                    else:
+                        locked_booking.guest_full_name = data["guest_full_name"]
+                        locked_booking.guest_phone = data["guest_phone"]
+                        locked_booking.guest_id_number = data["guest_id_number"]
+                        locked_booking.id_card_front_image = (
+                            data.get("id_card_front_image")
+                            or locked_booking.id_card_front_image
+                        )
+                        locked_booking.id_card_back_image = (
+                            data.get("id_card_back_image")
+                            or locked_booking.id_card_back_image
+                        )
+                        locked_booking.check_in = data["check_in"]
+                        locked_booking.check_in_time = data["check_in_time"]
+                        locked_booking.check_out = data["check_out"]
+                        locked_booking.check_out_time = data["check_out_time"]
+                        locked_booking.guest_count = data["guest_count"]
+                        locked_booking.notes = data["notes"]
+                        nights = (data["check_out"] - data["check_in"]).days
+                        locked_booking.total_price = (
+                            price.price * nights * locked_booking.room_quantity
+                        )
+                        locked_booking.save()
+
+                        existing_guests = {
+                            guest.guest_number: guest
+                            for guest in locked_booking.guests.all()
+                        }
+                        BookingGuest.objects.update_or_create(
+                            booking=locked_booking,
+                            guest_number=1,
+                            defaults={
+                                "full_name": data["guest_full_name"],
+                                "phone": data["guest_phone"],
+                                "id_number": data["guest_id_number"],
+                                "id_card_front": locked_booking.id_card_front_image.name
+                                or None,
+                                "id_card_back": locked_booking.id_card_back_image.name
+                                or None,
+                            },
+                        )
+                        for number in range(2, data["guest_count"] + 1):
+                            existing_guest = existing_guests.get(number)
+                            BookingGuest.objects.update_or_create(
+                                booking=locked_booking,
+                                guest_number=number,
+                                defaults={
+                                    "full_name": data[f"guest_{number}_full_name"],
+                                    "phone": data[f"guest_{number}_phone"],
+                                    "id_number": data[f"guest_{number}_id_number"],
+                                    "id_card_front": data.get(
+                                        f"guest_{number}_id_card_front"
+                                    )
+                                    or (
+                                        existing_guest.id_card_front
+                                        if existing_guest
+                                        else None
+                                    ),
+                                    "id_card_back": data.get(
+                                        f"guest_{number}_id_card_back"
+                                    )
+                                    or (
+                                        existing_guest.id_card_back
+                                        if existing_guest
+                                        else None
+                                    ),
+                                },
+                            )
+                        locked_booking.guests.filter(
+                            guest_number__gt=data["guest_count"]
+                        ).delete()
+
+        if no_longer_editable:
+            messages.error(
+                request,
+                "Đơn đặt phòng vừa thay đổi trạng thái nên không thể chỉnh sửa.",
+            )
+            return redirect("customer-booking-detail", booking_id=booking.pk)
+        if not form.errors:
+            messages.success(request, "Thông tin đặt phòng đã được cập nhật.")
+            return redirect("customer-booking-detail", booking_id=booking.pk)
+
+    return render(
+        request,
+        "accounts/chinh_sua_dat_phong.html",
+        {"booking": booking, "form": form},
     )
 
 
@@ -155,7 +334,7 @@ def customer_checkout(request, booking_id):
     return redirect("customer-booking-detail", booking_id=booking.pk)
 
 
-# Tiếp nhận ảnh chuyển khoản; trạng thái chỉ được duyệt bởi webhook SePay.
+# Tiếp nhận ảnh chuyển khoản để đối chiếu thông tin thanh toán.
 
 @customer_required
 def booking_payment(request, booking_id):
@@ -175,10 +354,6 @@ def booking_payment(request, booking_id):
         mark_booking_paid(booking.pk, booking.payment_reference)
         messages.success(request, "Đã gửi ảnh bill và thanh toán đã được tự động xác nhận.")
         return redirect("booking-payment", booking_id=booking.pk)
-        messages.success(
-            request,
-            "Đã nhận ảnh chuyển khoản. SePay sẽ tự động xác nhận khi giao dịch vào tài khoản.",
-        )
     return render(
         request,
         "accounts/thanh_toan_dat_phong.html",
@@ -238,18 +413,91 @@ def payment_qr_scan(request, token):
             {"error": "Booking đã bị hủy."},
             status=400,
         )
+    if booking.is_walk_in and booking.payment_status != Booking.PaymentStatus.PAID:
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().get(pk=booking.pk)
+            if booking.status == Booking.Status.CANCELLED:
+                return render(
+                    request,
+                    "accounts/ket_qua_quet_thanh_toan.html",
+                    {"error": "Booking đã bị hủy."},
+                    status=400,
+                )
+            if booking.payment_status != Booking.PaymentStatus.PAID:
+                mark_booking_paid(booking.pk)
+            booking.refresh_from_db()
     return render(
         request,
         "accounts/ket_qua_quet_thanh_toan.html",
-        {"booking": booking, "payment_pending": True},
+        {
+            "booking": booking,
+            "payment_pending": booking.payment_status != Booking.PaymentStatus.PAID,
+        },
     )
 
 
-# Chuyển khách hàng về trang chi tiết booking sau kết quả thanh toán MoMo.
+def payment_confirmation_api(request, token):
+    """Record a customer's manual payment confirmation for the QR-linked booking."""
+    if request.method != "POST":
+        return JsonResponse(
+            {"success": False, "error": "Method not allowed"},
+            status=405,
+        )
+    try:
+        token = uuid.UUID(token)
+    except (ValueError, TypeError, AttributeError):
+        return JsonResponse(
+            {"success": False, "error": "Invalid payment token"},
+            status=400,
+        )
+    try:
+        payload = json.loads(request.body)
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse(
+            {"success": False, "error": "Invalid JSON payload"},
+            status=400,
+        )
+    if not isinstance(payload, dict) or payload.get("confirm") is not True:
+        return JsonResponse(
+            {"success": False, "error": "Payment confirmation is required"},
+            status=400,
+        )
 
-def booking_payment_result(request, booking_id):
-    """View booking payment result, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
-    return redirect("customer-booking-detail", booking_id=booking_id)
+    with transaction.atomic():
+        booking = Booking.objects.select_for_update().filter(qr_token=token).first()
+        if booking is not None:
+            if booking.status == Booking.Status.CANCELLED:
+                return JsonResponse(
+                    {"success": False, "error": "Booking is cancelled"},
+                    status=409,
+                )
+            marked_booking, _ = mark_booking_paid(booking.pk)
+        else:
+            villa_booking = (
+                VillaBooking.objects.select_for_update()
+                .filter(qr_token=token)
+                .first()
+            )
+            if villa_booking is None:
+                return JsonResponse(
+                    {"success": False, "error": "Booking not found"},
+                    status=404,
+                )
+            if villa_booking.status == VillaBooking.Status.CANCELLED:
+                return JsonResponse(
+                    {"success": False, "error": "Booking is cancelled"},
+                    status=409,
+                )
+            marked_booking, _ = mark_villa_booking_paid(villa_booking.pk)
+
+    return JsonResponse(
+        {
+            "success": True,
+            "paid": True,
+            "booking_code": marked_booking.booking_code,
+            "confirmation_method": "manual",
+        }
+    )
 
 
 # Trả về trạng thái thanh toán hiện tại dưới dạng JSON cho giao diện.
@@ -269,177 +517,6 @@ def booking_payment_status(request, booking_id):
             "paid": booking.payment_status == Booking.PaymentStatus.PAID,
         }
     )
-
-
-# Nhận webhook ngân hàng, đối chiếu token và cập nhật thanh toán.
-
-@csrf_exempt
-def bank_payment_webhook(request):
-    """View bank payment webhook, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
-    if request.method != "POST":
-        return HttpResponse(status=405)
-    configured_token = settings.SEPAY_API_KEY
-    authorization = request.headers.get("Authorization", "")
-    supplied_token = ""
-    if authorization.lower().startswith("apikey "):
-        supplied_token = authorization[7:].strip()
-    if not configured_token:
-        logger.error("SePay webhook rejected: SEPAY_API_KEY is not configured.")
-        return JsonResponse(
-            {"success": False, "error": "SePay API key is not configured"}, status=503
-        )
-    if not hmac.compare_digest(configured_token, supplied_token):
-        logger.warning("SePay webhook rejected: invalid Authorization API key.")
-        return HttpResponse(status=403)
-    try:
-        payload = json.loads(request.body)
-        raw_amount = str(
-            payload.get("transferAmount", payload.get("amount", 0))
-        ).replace(",", "").replace(".", "")
-        amount = int(raw_amount)
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return JsonResponse({"ok": False, "error": "Invalid payload"}, status=400)
-
-    content = " ".join(
-        str(payload.get(key, ""))
-        for key in (
-            "content",
-            "description",
-            "transferDescription",
-            "orderInfo",
-            "code",
-            "referenceCode",
-        )
-    ).upper()
-    if str(payload.get("transferType", "in")).lower() != "in":
-        logger.info("SePay webhook ignored outgoing transfer: %s", payload.get("id"))
-        return JsonResponse({"success": False, "error": "Not an incoming transfer"}, status=400)
-    normalized_content = re.sub(r"[^A-Z0-9]", "", content)
-    booking = next(
-        (
-            candidate
-            for candidate in Booking.objects.exclude(
-                status=Booking.Status.CANCELLED
-            ).only("pk", "booking_code", "status", "payment_status", "total_price")
-            if re.sub(r"[^A-Z0-9]", "", candidate.booking_code.upper())
-            in normalized_content
-        ),
-        None,
-    )
-    if booking is None:
-        villa_booking = next(
-            (
-                candidate
-                for candidate in VillaBooking.objects.exclude(
-                    status=VillaBooking.Status.CANCELLED
-                ).only(
-                    "pk", "booking_code", "status", "payment_status", "total_price"
-                )
-                if re.sub(r"[^A-Z0-9]", "", candidate.booking_code.upper())
-                in normalized_content
-            ),
-            None,
-        )
-        if villa_booking is None or villa_booking.status == VillaBooking.Status.CANCELLED:
-            logger.warning("SePay webhook could not match booking content: %s", content)
-            return JsonResponse(
-                {"ok": False, "error": "Booking is unavailable"}, status=400
-            )
-        if amount != int(villa_booking.total_price):
-            logger.warning(
-                "SePay amount mismatch for villa %s: received=%s expected=%s",
-                villa_booking.booking_code,
-                amount,
-                villa_booking.total_price,
-            )
-            return JsonResponse(
-                {"ok": False, "error": "Booking or amount mismatch"}, status=400
-            )
-        reference = str(
-            payload.get("id")
-            or payload.get("referenceCode")
-            or payload.get("transactionId")
-            or ""
-        )
-        marked_booking, changed = mark_villa_booking_paid(
-            villa_booking.pk, reference
-        )
-        return JsonResponse({"success": True})
-    if booking.status == Booking.Status.CANCELLED:
-        return JsonResponse(
-            {"ok": False, "error": "Booking is unavailable"}, status=400
-        )
-    if amount != int(booking.total_price):
-        logger.warning(
-            "SePay amount mismatch for booking %s: received=%s expected=%s",
-            booking.booking_code,
-            amount,
-            booking.total_price,
-        )
-        return JsonResponse(
-            {"ok": False, "error": "Booking or amount mismatch"}, status=400
-        )
-
-    reference = str(
-        payload.get("id")
-        or payload.get("referenceCode")
-        or payload.get("transactionId")
-        or ""
-    )
-    transaction_time = None
-    raw_transaction_time = str(payload.get("transactionDate", "")).strip()
-    if raw_transaction_time:
-        try:
-            transaction_time = datetime.strptime(
-                raw_transaction_time, "%Y-%m-%d %H:%M:%S"
-            )
-        except ValueError:
-            transaction_time = None
-    marked_booking, changed = mark_booking_paid(
-        booking.pk, reference, paid_at=transaction_time
-    )
-    logger.info(
-        "SePay payment applied: booking=%s reference=%s changed=%s",
-        marked_booking.booking_code,
-        reference,
-        changed,
-    )
-    return JsonResponse({"success": True})
-
-
-# Nhận kết quả thanh toán từ MoMo, kiểm tra chữ ký và cập nhật trạng thái đã thanh toán
-
-@csrf_exempt
-def momo_ipn(request):
-    """View momo ipn, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
-    if request.method != "POST":
-        return HttpResponse(status=405)
-    try:
-        payload = json.loads(request.body)
-    except (TypeError, ValueError):
-        return HttpResponse(status=400)
-    if payload.get("partnerCode") != settings.MOMO_PARTNER_CODE:
-        return HttpResponse(status=400)
-    raw_signature = (
-        f"accessKey={settings.MOMO_ACCESS_KEY}&amount={payload.get('amount', '')}"
-        f"&extraData={payload.get('extraData', '')}&message={payload.get('message', '')}"
-        f"&orderId={payload.get('orderId', '')}&orderInfo={payload.get('orderInfo', '')}"
-        f"&orderType={payload.get('orderType', '')}&partnerCode={payload.get('partnerCode', '')}"
-        f"&payType={payload.get('payType', '')}&requestId={payload.get('requestId', '')}"
-        f"&responseTime={payload.get('responseTime', '')}&resultCode={payload.get('resultCode', '')}"
-        f"&transId={payload.get('transId', '')}"
-    )
-    expected = hmac.new(
-        settings.MOMO_SECRET_KEY.encode(), raw_signature.encode(), hashlib.sha256
-    ).hexdigest()
-    if not hmac.compare_digest(expected, payload.get("signature", "")):
-        return HttpResponse(status=403)
-    booking = Booking.objects.filter(momo_order_id=payload.get("orderId")).first()
-    if booking is None:
-        return HttpResponse(status=404)
-    if payload.get("resultCode") == 0:
-        mark_booking_paid(booking.pk, str(payload.get("transId", "")))
-    return HttpResponse(json.dumps({"resultCode": 0}), content_type="application/json")
 
 
 # Tạo và trả về hóa đơn/PDF xác nhận đặt phòng

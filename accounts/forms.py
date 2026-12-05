@@ -196,7 +196,9 @@ class RoomSearchForm(forms.Form):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
         check_out = cleaned_data.get("check_out")
-        if check_in and check_in < date.today():
+        if check_in and check_in < date.today() and (
+            not self.booking or check_in != self.booking.check_in
+        ):
             self.add_error("check_in", "Ngày nhận phòng không được ở quá khứ.")
         if check_in and check_out and check_out <= check_in:
             self.add_error("check_out", "Ngày trả phòng phải sau ngày nhận phòng.")
@@ -235,7 +237,9 @@ class BookingRequestForm(forms.Form):
         widget=forms.TimeInput(attrs={"type": "time"}),
         initial="12:00",
     )
-    guest_count = forms.IntegerField(label="Số khách", min_value=1, initial=1)
+    guest_count = forms.IntegerField(
+        label="Số khách", min_value=1, max_value=100, initial=1
+    )
     room_quantity = forms.IntegerField(
         label="Số lượng phòng",
         min_value=1,
@@ -249,14 +253,30 @@ class BookingRequestForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 4}),
     )
 
-    def __init__(self, *args, customer=None, **kwargs):
+    def __init__(self, *args, customer=None, booking=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.booking = booking
 
-        if customer:
+        if booking:
+            self.initial.update(
+                {
+                    "guest_full_name": booking.guest_full_name,
+                    "guest_phone": booking.guest_phone,
+                    "guest_id_number": booking.guest_id_number,
+                    "check_in_time": booking.check_in_time,
+                    "check_in": booking.check_in,
+                    "check_out": booking.check_out,
+                    "check_out_time": booking.check_out_time,
+                    "guest_count": booking.guest_count,
+                    "room_quantity": booking.room_quantity,
+                    "notes": booking.notes,
+                }
+            )
+        elif customer:
             self.fields["guest_full_name"].initial = customer.full_name
             self.fields["guest_phone"].initial = customer.phone_number
 
-        guest_count = 1
+        guest_count = booking.guest_count if booking else 1
 
         if self.is_bound:
             try:
@@ -267,6 +287,11 @@ class BookingRequestForm(forms.Form):
         # Giới hạn an toàn khi tạo trường nhập động
         guest_count = max(1, min(guest_count, 100))
 
+        existing_guests = (
+            {guest.guest_number: guest for guest in booking.guests.all()}
+            if booking
+            else {}
+        )
         for number in range(2, guest_count + 1):
             self.fields[f"guest_{number}_full_name"] = forms.CharField(
                 label=f"Khách {number} - Họ và tên",
@@ -292,6 +317,22 @@ class BookingRequestForm(forms.Form):
                 label=f"Khách {number} - Ảnh CCCD mặt sau",
                 required=False,
             )
+            if number in existing_guests:
+                guest = existing_guests[number]
+                self.initial.update(
+                    {
+                        f"guest_{number}_full_name": guest.full_name,
+                        f"guest_{number}_phone": guest.phone,
+                        f"guest_{number}_id_number": guest.id_number,
+                    }
+                )
+
+        if booking:
+            self.fields["room_quantity"].disabled = True
+            self.fields["room_quantity"].help_text = (
+                "Liên hệ khách sạn nếu cần thay đổi số lượng phòng."
+            )
+
     def clean(self):
         cleaned_data = super().clean()
         check_in = cleaned_data.get("check_in")
@@ -300,11 +341,43 @@ class BookingRequestForm(forms.Form):
             self.add_error("check_in", "Ngày nhận phòng không được ở quá khứ.")
         if check_in and check_out and check_out <= check_in:
             self.add_error("check_out", "Ngày trả phòng phải sau ngày nhận phòng.")
-        if not cleaned_data.get("id_card_front_image"):
+        if not self.booking and not cleaned_data.get("id_card_front_image"):
             self.add_error("id_card_front_image", "Vui lòng chọn ảnh CCCD mặt trước.")
-        if not cleaned_data.get("id_card_back_image"):
+        if not self.booking and not cleaned_data.get("id_card_back_image"):
             self.add_error("id_card_back_image", "Vui lòng chọn ảnh CCCD mặt sau.")
-        for field_name in ("id_card_front_image", "id_card_back_image"):
+        if self.booking:
+            if (
+                cleaned_data.get("guest_id_number") != self.booking.guest_id_number
+                and not cleaned_data.get("id_card_front_image")
+            ):
+                self.add_error(
+                    "id_card_front_image",
+                    "Vui lòng tải ảnh CCCD mặt trước mới khi đổi số CCCD.",
+                )
+            existing_guests = {
+                guest.guest_number: guest for guest in self.booking.guests.all()
+            }
+            guest_count = cleaned_data.get("guest_count") or 1
+            for number in range(2, guest_count + 1):
+                guest = existing_guests.get(number)
+                if (
+                    guest
+                    and cleaned_data.get(f"guest_{number}_id_number")
+                    != guest.id_number
+                    and not cleaned_data.get(f"guest_{number}_id_card_front")
+                ):
+                    self.add_error(
+                        f"guest_{number}_id_card_front",
+                        "Vui lòng tải ảnh CCCD mặt trước mới khi đổi số CCCD.",
+                    )
+        image_fields = [
+            field_name
+            for field_name in self.fields
+            if field_name.endswith(("id_card_front_image", "id_card_back_image"))
+            or "_id_card_front" in field_name
+            or "_id_card_back" in field_name
+        ]
+        for field_name in image_fields:
             image = self.cleaned_data.get(field_name)
             if not image:
                 continue

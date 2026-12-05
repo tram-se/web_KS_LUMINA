@@ -1,0 +1,274 @@
+{% extends "staff/nen_nhan_vien.html" %}
+{% block staff_title %}Đặt phòng trực tiếp{% endblock %}
+{% block staff_heading %}Đặt phòng trực tiếp{% endblock %}
+{% block staff_content %}
+  <style>
+    .walkin-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 0.8fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .walkin-layout .data-card {
+      min-width: 0;
+    }
+    .stay-filter {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+      margin: 20px 0;
+    }
+    .stay-filter label {
+      display: grid;
+      gap: 7px;
+      color: #52615f;
+      font-size: 12px;
+    }
+    .stay-filter input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #dce4e1;
+      border-radius: 4px;
+    }
+    .stay-summary {
+      margin: 18px 0;
+      padding: 14px;
+      background: #edf6f1;
+      color: #315d50;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+    .available-room-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .available-room-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: #315d50;
+    }
+    .available-room-group > strong {
+      min-width: 120px;
+      padding-top: 6px;
+    }
+    .room-number-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .room-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 46px;
+      padding: 6px 8px;
+      border: 1px solid #bfd7ce;
+      border-radius: 4px;
+      background: #fff;
+      color: #146b68;
+      font-weight: bold;
+    }
+    @media (max-width: 620px) {
+      .available-room-group {
+        display: grid;
+      }
+    }
+    .walkin-layout form p {
+      margin: 0 0 15px;
+    }
+    .walkin-layout form p label {
+      display: block;
+      margin-bottom: 6px;
+      color: #52615f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .walkin-layout form p input:not([type="hidden"]),
+    .walkin-layout form p select,
+    .walkin-layout form p textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #dce4e1;
+      border-radius: 4px;
+      font: inherit;
+    }
+    .walkin-layout .helptext {
+      display: block;
+      margin-top: 5px;
+      color: #788587;
+      font-size: 11px;
+    }
+    .walkin-layout .errorlist {
+      color: #a94f4f;
+      font-size: 12px;
+    }
+    @media (max-width: 850px) {
+      .walkin-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 620px) {
+      .stay-filter {
+        grid-template-columns: 1fr;
+      }
+    }
+    .walkin-guest-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .walkin-guest-fields h3 {
+      grid-column: 1 / -1;
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: #315d50;
+    }
+    .walkin-guest-fields label {
+      display: grid;
+      gap: 6px;
+      color: #52615f;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .walkin-guest-fields input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #dce4e1;
+      border-radius: 4px;
+      font: inherit;
+    }
+    @media (max-width: 850px) {
+      .walkin-guest-fields {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
+  <a class="back-link" href="{% url 'staff-bookings' %}">← Quay lại danh sách đơn</a>
+  <p class="muted">
+    Chọn ngày lưu trú để xem từng phòng còn trống, nhập thông tin khách rồi tạo đơn.
+    Sau khi tạo, khách có thể quét QR ở chi tiết booking để thanh toán.
+  </p>
+
+  <section class="data-card">
+    <h2>Kiểm tra phòng còn trống</h2>
+    <form class="stay-filter" method="get">
+      <label>
+        Ngày nhận phòng
+        <input type="date" name="check_in" value="{{ check_in|date:'Y-m-d' }}" required>
+      </label>
+      <label>
+        Ngày trả phòng
+        <input type="date" name="check_out" value="{{ check_out|date:'Y-m-d' }}" required>
+      </label>
+      <button class="button" type="submit">Kiểm tra phòng</button>
+    </form>
+    <div class="stay-summary">
+      Thời gian lưu trú:
+      <strong>{{ check_in|date:"d/m/Y" }} – {{ check_out|date:"d/m/Y" }}</strong>
+      · {{ available_rooms|length }} phòng còn trống
+      {% if available_room_groups %}
+        <div class="available-room-list">
+          {% for group in available_room_groups %}
+            <div class="available-room-group">
+              <strong>{{ group.name }} ({{ group.rooms|length }} phòng)</strong>
+              <div class="room-number-list">
+                {% for room in group.rooms %}
+                  <span class="room-number">Phòng {{ room.number }}</span>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="walkin-layout" style="margin-top:20px">
+    <section class="data-card">
+      <h2>Thông tin khách và phòng</h2>
+      {% if available_rooms %}
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ form.non_field_errors }}
+          {{ form.as_p }}
+          <button class="button primary full" type="submit">Tạo booking và mở QR thanh toán</button>
+        </form>
+      {% else %}
+        <p class="muted">
+          Không có phòng phù hợp trong thời gian đã chọn. Hãy thử ngày khác.
+        </p>
+      {% endif %}
+    </section>
+
+    <aside class="data-card">
+      <p class="eyebrow">LƯU Ý</p>
+      <h2>Thanh toán tại quầy</h2>
+      <p class="muted">
+        Booking sẽ giữ phòng ở trạng thái chờ thanh toán. Khi khách quét QR và xác nhận,
+        hệ thống tự cập nhật thanh toán và xác nhận đơn như luồng thanh toán của khách.
+      </p>
+      <p class="muted">
+        Nếu khách đã có hồ sơ, nhập đúng số điện thoại hoặc email để dùng lại hồ sơ đó.
+        Khách mới sẽ được tạo hồ sơ nội bộ và không cần đăng nhập.
+      </p>
+    </aside>
+  </div>
+  <script>
+    (function () {
+      const countInput = document.querySelector("[name='guest_count']");
+      if (!countInput) return;
+
+      const form = countInput.closest("form");
+      const existingServerField = form.querySelector("[name='guest_2_full_name']");
+      if (existingServerField) return;
+
+      let container = document.createElement("div");
+      container.className = "walkin-guest-fields";
+      container.id = "walkin-guest-fields";
+      const guestCountParagraph = countInput.closest("p");
+      guestCountParagraph.insertAdjacentElement("afterend", container);
+
+      function syncAdditionalGuests() {
+        const count = Math.max(1, Math.min(parseInt(countInput.value, 10) || 1, 20));
+        container.innerHTML = "";
+        if (count < 2) return;
+
+        const heading = document.createElement("h3");
+        heading.textContent = `Thông tin ${count - 1} khách đi cùng`;
+        container.appendChild(heading);
+
+        for (let number = 2; number <= count; number += 1) {
+          const fields = [
+            ["full_name", "Họ và tên", "text"],
+            ["phone", "Số điện thoại", "tel"],
+            ["id_number", "Số CCCD / CMND", "text"],
+          ];
+          for (const [suffix, labelText, type] of fields) {
+            const wrapper = document.createElement("label");
+            wrapper.textContent = `${labelText} khách thứ ${number}`;
+            const input = document.createElement("input");
+            input.type = type;
+            input.name = `guest_${number}_${suffix}`;
+            input.required = true;
+            input.maxLength = suffix === "phone" ? 10 : suffix === "id_number" ? 20 : 150;
+            if (suffix === "phone") input.pattern = "0[0-9]{9}";
+            wrapper.appendChild(input);
+            container.appendChild(wrapper);
+          }
+        }
+      }
+
+      countInput.addEventListener("input", syncAdditionalGuests);
+      countInput.addEventListener("change", syncAdditionalGuests);
+      syncAdditionalGuests();
+    })();
+  </script>
+{% endblock %}
