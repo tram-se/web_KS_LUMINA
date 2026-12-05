@@ -87,6 +87,21 @@
         text-align: center;
         font-size: 17px;
       }
+      .staff-chat-unread-badge {
+        min-width: 20px;
+        margin-left: auto;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: #b94749;
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+      }
+      .staff-chat-unread-badge[hidden] {
+        display: none;
+      }
       .side-link:hover,
       .side-link.active {
         background: #23494a;
@@ -787,7 +802,15 @@
                       <a
                         class="side-link {% if 'consultation' in request.resolver_match.url_name %} active {% endif %}"
                         href="{% url 'staff-consultations' %}"
-                      ><span>◌</span> Khách cần tư vấn</a
+                      ><span>◌</span> Khách cần tư vấn
+                        <b
+                          id="staffChatUnreadBadge"
+                          class="staff-chat-unread-badge"
+                          aria-live="polite"
+                          aria-atomic="true"
+                          hidden
+                        ></b>
+                      </a
                         >
                         <div class="sidebar-bottom">
                           <div class="profile-mini">
@@ -814,4 +837,40 @@
                             {% endfor %} {% block staff_content %}{% endblock %}
                           </section>
                         </div>
+  <script>
+    const staffChatUnreadBadge = document.getElementById("staffChatUnreadBadge");
+    const staffChatUnreadUrl = "{% url 'staff-chat-unread' %}";
+
+    async function updateStaffChatUnreadBadge() {
+      try {
+        const response = await fetch(staffChatUnreadUrl, {
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new Error("Không thể tải số tin nhắn tư vấn chưa đọc");
+        }
+
+        const data = await response.json();
+        const unreadCount = Number(data.total_unread);
+        if (data.status !== "ok" || !Number.isFinite(unreadCount) || unreadCount < 0) {
+          throw new Error("Dữ liệu số tin nhắn tư vấn không hợp lệ");
+        }
+
+        staffChatUnreadBadge.textContent =
+          unreadCount > 99 ? "99+" : String(unreadCount);
+        staffChatUnreadBadge.title = `${unreadCount} tin nhắn chưa đọc`;
+        staffChatUnreadBadge.setAttribute(
+          "aria-label",
+          `${unreadCount} tin nhắn tư vấn chưa đọc`,
+        );
+        staffChatUnreadBadge.hidden = unreadCount === 0;
+      } catch (error) {
+        console.error("Lỗi cập nhật thông báo tư vấn:", error);
+      }
+    }
+
+    updateStaffChatUnreadBadge();
+    window.setInterval(updateStaffChatUnreadBadge, 5000);
+  </script>
   {% endblock %}
