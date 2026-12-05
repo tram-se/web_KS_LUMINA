@@ -796,8 +796,11 @@ Thanh toán {{ booking.booking_code }}
         </div>
 
         <div class="payment-proof-box">
-          <h3>Tải ảnh chuyển khoản (không bắt buộc)</h3>
-          <p>Ảnh chuyển khoản được lưu để đối chiếu thông tin thanh toán.</p>
+          <h3>Tải ảnh chuyển khoản</h3>
+          <p>
+            Ảnh phải hiển thị đúng nội dung chuyển khoản
+            <strong>{{ booking.booking_code }}</strong>. Ảnh sai mã sẽ bị từ chối.
+          </p>
           <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
             {{ proof_form.payment_proof }}

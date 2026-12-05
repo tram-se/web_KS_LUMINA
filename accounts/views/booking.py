@@ -344,15 +344,23 @@ def booking_payment(request, booking_id):
         pk=booking_id,
         customer=request.customer_user,
     )
-    payment_text = f"LUMINA {booking.booking_code}"
-    proof_form = PaymentProofForm(request.POST or None, request.FILES or None)
+    payment_text = booking.booking_code
+    proof_form = PaymentProofForm(
+        request.POST or None,
+        request.FILES or None,
+        expected_booking_code=booking.booking_code,
+    )
     if request.method == "POST" and proof_form.is_valid():
         booking.payment_reference = proof_form.cleaned_data["payment_reference"].strip()
         booking.payment_proof = proof_form.cleaned_data["payment_proof"]
         booking.payment_status = Booking.PaymentStatus.PENDING
         booking.save(update_fields=("payment_reference", "payment_proof", "payment_status", "updated_at"))
         mark_booking_paid(booking.pk, booking.payment_reference)
-        messages.success(request, "Đã gửi ảnh bill và thanh toán đã được tự động xác nhận.")
+        messages.success(
+            request,
+            f"Ảnh chuyển khoản khớp mã {booking.booking_code}; "
+            "thanh toán đã được tự động xác nhận.",
+        )
         return redirect("booking-payment", booking_id=booking.pk)
     return render(
         request,

@@ -1,4 +1,5 @@
 from datetime import date
+from functools import lru_cache
 import re
 
 import cv2
@@ -8,6 +9,7 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from PIL import Image, ImageOps, UnidentifiedImageError
+from rapidocr import RapidOCR
 
 from admin_panel.models import RoomType, Villa
 
@@ -469,11 +471,20 @@ class PaymentProofForm(forms.Form):
     )
     payment_proof = forms.FileField(
         label="Ảnh biên lai chuyển khoản",
-        help_text="Tải ảnh chụp biên lai có ngày giờ, số tiền và mã giao dịch.",
+        help_text="Ảnh phải hiển thị đúng nội dung chuyển khoản của booking.",
         widget=forms.ClearableFileInput(
             attrs={"accept": "image/*", "capture": "environment"}
         ),
     )
+
+    def __init__(self, *args, expected_booking_code="", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.expected_booking_code = expected_booking_code
+        if expected_booking_code:
+            self.fields["payment_proof"].help_text = (
+                "Ảnh phải hiển thị đúng nội dung chuyển khoản "
+                f"{expected_booking_code}."
+            )
 
     def clean_payment_proof(self):
         proof = self.cleaned_data["payment_proof"]
@@ -485,7 +496,47 @@ class PaymentProofForm(forms.Form):
         except (UnidentifiedImageError, OSError, ValueError):
             raise forms.ValidationError("Biên lai phải là một file ảnh hợp lệ.")
         proof.seek(0)
+
+        try:
+            recognized_text = _read_payment_proof_text(proof)
+        except (OSError, RuntimeError, ValueError, cv2.error) as exc:
+            proof.seek(0)
+            raise forms.ValidationError(
+                "Không đọc được mã chuyển khoản trong ảnh. "
+                "Vui lòng tải lại ảnh rõ nội dung chuyển khoản."
+            ) from exc
+        proof.seek(0)
+
+        expected_code = re.sub(
+            r"[^A-Z0-9]", "", self.expected_booking_code.upper()
+        )
+        recognized_code = re.sub(r"[^A-Z0-9]", "", recognized_text.upper())
+        if not expected_code or expected_code not in recognized_code:
+            raise forms.ValidationError(
+                "Ảnh không khớp mã thanh toán "
+                f"{self.expected_booking_code}. Vui lòng kiểm tra nội dung "
+                "chuyển khoản và tải lại ảnh đúng."
+            )
         return proof
+
+
+@lru_cache(maxsize=1)
+def _payment_ocr_engine():
+    return RapidOCR()
+
+
+def _read_payment_proof_text(proof):
+    image = cv2.imdecode(
+        np.frombuffer(proof.read(), dtype=np.uint8),
+        cv2.IMREAD_COLOR,
+    )
+    if image is None:
+        raise ValueError("Payment proof could not be decoded as an image.")
+
+    result = _payment_ocr_engine()(image)
+    if result is None or not result.txts:
+        return ""
+    return " ".join(result.txts)
 
 
 class PaymentReferenceForm(forms.Form):

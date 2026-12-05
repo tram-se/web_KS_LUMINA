@@ -47,12 +47,6 @@
       {% endif %}
     </div>
 
-    {% if payment_pending and not booking.is_walk_in %}
-      <p class="payment-result-actions" role="status" aria-live="polite">
-        Đang chờ xác nhận thanh toán.
-      </p>
-    {% endif %}
-
     <section class="payment-bill">
       <p class="payment-bill-kicker">BOOKING CONFIRMATION</p>
       <h2>{% if is_villa %}Phiếu xác nhận đặt Villa{% else %}Phiếu xác nhận đặt phòng{% endif %}</h2>
@@ -74,20 +68,18 @@
           <div class="payment-bill-item"><small>Số khách</small><strong>{{ booking.guest_count }} khách</strong></div>
           <div class="payment-bill-item"><small>Số lượng phòng</small><strong>{{ booking.room_quantity }} phòng</strong></div>
         {% endif %}
-        <div class="payment-bill-item">
-          <small>Trạng thái</small>
-          <strong>
-            {% if payment_pending %}
-              Chờ xác nhận thanh toán
-            {% elif booking.is_walk_in and booking.status == 'CHECKED_IN' %}
-              Đã thanh toán · Đã xác nhận · Đã check-in
-            {% elif booking.is_walk_in %}
-              Đã thanh toán · Đã xác nhận
-            {% else %}
-              Đã thanh toán · Đã xác nhận
-            {% endif %}
-          </strong>
-        </div>
+        {% if not payment_pending %}
+          <div class="payment-bill-item">
+            <small>Trạng thái</small>
+            <strong>
+              {% if booking.is_walk_in and booking.status == 'CHECKED_IN' %}
+                Đã thanh toán · Đã xác nhận · Đã check-in
+              {% else %}
+                Đã thanh toán · Đã xác nhận
+              {% endif %}
+            </strong>
+          </div>
+        {% endif %}
       </div>
 
       <div class="payment-bill-total">

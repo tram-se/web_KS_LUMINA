@@ -944,36 +944,6 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!notificationBell) return;
 
   const statusUrl = "{% url 'customer-notification-status' %}";
-  const markAllReadUrl =
-    "{% url 'mark-all-customer-notifications-read' %}";
-
-  notificationBell.addEventListener("click", async function (event) {
-    event.preventDefault();
-
-    try {
-      const response = await fetch(markAllReadUrl, {
-        method: "POST",
-        headers: {
-          "X-CSRFToken": getNotificationCsrfToken(),
-          "X-Requested-With": "XMLHttpRequest"
-        },
-        credentials: "same-origin"
-      });
-
-      if (!response.ok) {
-        throw new Error("Không thể đánh dấu thông báo đã đọc.");
-      }
-
-      document.querySelectorAll("[data-unread-count]").forEach(function (badge) {
-        badge.textContent = "";
-        badge.hidden = true;
-      });
-    } catch (error) {
-      console.error("Lỗi đánh dấu toàn bộ thông báo đã đọc:", error);
-    } finally {
-      window.location.href = notificationBell.href;
-    }
-  });
 
   async function checkNotifications() {
     if (document.hidden) return;
@@ -995,24 +965,6 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (error) {
       console.error("Lỗi kiểm tra thông báo khách hàng:", error);
     }
-  }
-
-  function getNotificationCsrfToken() {
-    const csrfInput = document.querySelector(
-      "[name=csrfmiddlewaretoken]"
-    );
-
-    if (csrfInput && csrfInput.value) {
-      return csrfInput.value;
-    }
-
-    const cookie = document.cookie
-      .split("; ")
-      .find(function (value) {
-        return value.startsWith("csrftoken=");
-      });
-
-    return cookie ? decodeURIComponent(cookie.split("=")[1]) : "";
   }
 
   window.setInterval(checkNotifications, 10000);
