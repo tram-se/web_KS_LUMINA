@@ -99,6 +99,33 @@
     .schedule-dates b {
       display: inline;
     }
+    .booking-period-filter {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 18px 0 12px;
+    }
+    .booking-period-filter label {
+      display: grid;
+      gap: 5px;
+      color: #52736a;
+      font-size: 12px;
+    }
+    .booking-period-filter input,
+    .booking-period-filter select {
+      min-height: 38px;
+      padding: 7px 10px;
+      border: 1px solid #d6e3dd;
+      border-radius: 4px;
+      background: #fff;
+      color: #183331;
+    }
+    .booking-period-summary {
+      margin: 0 0 14px;
+      color: #71827d;
+      font-size: 13px;
+    }
     @media (max-width: 650px) {
       .schedule-section {
         padding: 17px;
@@ -130,30 +157,47 @@
       + Đặt phòng trực tiếp
     </a>
   </div>
-  <form class="search-form" method="get">
-    <input
-      type="search"
-      name="q"
-      value="{{ query }}"
-      placeholder="Tìm mã booking"
-    /><button class="button" type="submit">Tìm</button>
+  <form class="search-form booking-period-filter" method="get">
+    {% if active_status %}
+      <input type="hidden" name="status" value="{{ active_status }}" />
+    {% endif %}
+    <label>
+      Xem theo
+      <select name="period">
+        <option value="day" {% if period == "day" %}selected{% endif %}>Ngày</option>
+        <option value="week" {% if period == "week" %}selected{% endif %}>Tuần</option>
+        <option value="month" {% if period == "month" %}selected{% endif %}>Tháng</option>
+      </select>
+    </label>
+    <label>
+      Chọn ngày
+      <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" />
+    </label>
+    <label>
+      Mã booking
+      <input type="search" name="q" value="{{ query }}" placeholder="Nhập mã đơn" />
+    </label>
+    <button class="button" type="submit">Lọc đơn</button>
   </form>
+  <p class="booking-period-summary">
+    Đơn được tạo từ {{ range_start|date:"d/m/Y" }} đến {{ range_end|date:"d/m/Y" }}.
+  </p>
   <div class="filter-bar">
     <a
       class="filter {% if not active_status %}selected{% endif %}"
-      href="{% url 'staff-bookings' %}"
+      href="?period={{ period }}&amp;date={{ selected_date|date:'Y-m-d' }}&amp;q={{ query|urlencode }}"
     >Tất cả</a
       ><a
         class="filter {% if active_status == 'PENDING' %}selected{% endif %}"
-        href="?status=PENDING"
+        href="?status=PENDING&amp;period={{ period }}&amp;date={{ selected_date|date:'Y-m-d' }}&amp;q={{ query|urlencode }}"
       >Chờ xử lý</a
         ><a
           class="filter {% if active_status == 'CONFIRMED' %}selected{% endif %}"
-          href="?status=CONFIRMED"
+          href="?status=CONFIRMED&amp;period={{ period }}&amp;date={{ selected_date|date:'Y-m-d' }}&amp;q={{ query|urlencode }}"
         >Đã xác nhận</a
           ><a
             class="filter {% if active_status == 'CANCELLED' %}selected{% endif %}"
-            href="?status=CANCELLED"
+            href="?status=CANCELLED&amp;period={{ period }}&amp;date={{ selected_date|date:'Y-m-d' }}&amp;q={{ query|urlencode }}"
           >Đã hủy</a
             >
           </div>

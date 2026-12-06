@@ -41,7 +41,7 @@ def cancellation_summary(booking, at=None):
 
 
 @transaction.atomic
-def cancel_booking(booking_id, actor, reason=""):
+def cancel_booking(booking_id, actor, reason="", refund_qr_image=None):
     booking = Booking.objects.select_for_update().select_related("customer").get(pk=booking_id)
     if booking.status not in (Booking.Status.PENDING, Booking.Status.CONFIRMED):
         raise ValueError("Booking không còn đủ điều kiện để hủy.")
@@ -61,10 +61,14 @@ def cancel_booking(booking_id, actor, reason=""):
         if summary["refund_amount"] > 0
         else Booking.RefundStatus.NONE
     )
-    booking.save(update_fields=(
+    update_fields = [
         "status", "cancelled_at", "cancelled_by", "cancellation_reason",
         "paid_amount", "refund_rate", "refund_amount", "refund_status", "updated_at",
-    ))
+    ]
+    if refund_qr_image and summary["refund_amount"] > 0:
+        booking.refund_qr_image = refund_qr_image
+        update_fields.append("refund_qr_image")
+    booking.save(update_fields=update_fields)
     room_ids = list(booking.room_assignments.values_list("room_id", flat=True))
     if booking.room_id:
         room_ids.append(booking.room_id)
@@ -90,13 +94,15 @@ def cancel_booking(booking_id, actor, reason=""):
 
 
 @transaction.atomic
-def confirm_refund(booking_id, actor=None, proof=None, require_proof=True):
+def confirm_refund(booking_id, actor, proof):
+    if actor is None or actor.role != User.Role.ADMIN:
+        raise ValueError("Chỉ Admin được xác nhận đã hoàn tiền.")
     booking = Booking.objects.select_for_update().get(pk=booking_id)
     if booking.status != Booking.Status.CANCELLED:
         raise ValueError("Chỉ booking đã hủy mới được xác nhận hoàn tiền.")
     if booking.refund_status != Booking.RefundStatus.PENDING:
         raise ValueError("Yêu cầu hoàn tiền này đã được xử lý hoặc không có tiền hoàn.")
-    if proof is None and require_proof:
+    if proof is None:
         raise ValueError("Cần tải ảnh chứng từ hoàn tiền trước khi xác nhận.")
     booking.refund_status = Booking.RefundStatus.REFUNDED
     booking.refunded_at = timezone.now()
@@ -110,7 +116,11 @@ def confirm_refund(booking_id, actor=None, proof=None, require_proof=True):
     Notification.objects.create(
         recipient=booking.customer, booking=booking,
         title="Đã hoàn tiền booking",
-        message=f"Booking {booking.booking_code} đã được xác nhận hoàn {booking.refund_amount:,.0f} VNĐ.",
+        message=(
+            f"Admin đã chuyển khoản hoàn tiền cho booking {booking.booking_code}. "
+            f"Số tiền hoàn: {booking.refund_amount:,.0f} VNĐ. "
+            "Ảnh chứng từ đã được đính kèm trong chi tiết booking."
+        ),
     )
     return booking
 

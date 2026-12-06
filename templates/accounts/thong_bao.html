@@ -199,6 +199,16 @@ Thông báo
     overflow-wrap: anywhere;
 }
 
+.notification-booking-link {
+    display: inline-block;
+    margin-top: 9px;
+    color: var(--notif-ink);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 /* ========================================
    META
 ======================================== */
@@ -483,6 +493,13 @@ Thông báo
                         {{ notification.message }}
                     </p>
 
+                    {% if notification.booking %}
+                        <a
+                            class="notification-booking-link"
+                            href="{% url 'customer-booking-detail' notification.booking.pk %}"
+                        >Xem chi tiết booking</a>
+                    {% endif %}
+
                 </div>
 
 
@@ -666,6 +683,10 @@ document.addEventListener("DOMContentLoaded", function () {
         item.addEventListener(
             "keydown",
             function (event) {
+
+                if (event.target.closest("a")) {
+                    return;
+                }
 
                 if (
                     event.key === "Enter" ||

@@ -13,9 +13,6 @@ from .views.bookings import (
     staff_bookings,
     staff_checkin_request_action,
     staff_payment_action,
-    staff_refund_action,
-    staff_refund_qr,
-    staff_refund_qr_scan,
     staff_checkout,
     staff_walkin_booking,
     staff_booking_payment_qr,
@@ -132,21 +129,6 @@ urlpatterns = [
         "staff/thanh-toan/<int:booking_id>/<str:action>/",
         staff_payment_action,
         name="staff-payment-action",
-    ),
-    path(
-        "staff/dat-phong/<int:booking_id>/xac-nhan-hoan-tien/",
-        staff_refund_action,
-        name="staff-refund-action",
-    ),
-    path(
-        "staff/dat-phong/<int:booking_id>/qr-hoan-tien/",
-        staff_refund_qr,
-        name="staff-refund-qr",
-    ),
-    path(
-        "staff/hoan-tien/qr/<str:token>/",
-        staff_refund_qr_scan,
-        name="staff-refund-qr-scan",
     ),
     path(
         "staff/dat-phong/<int:booking_id>/check-out/",

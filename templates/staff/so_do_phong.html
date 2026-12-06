@@ -3,6 +3,31 @@
 {% block staff_heading %}Sơ đồ phòng{% endblock %}
 {% block staff_content %}
   <style>
+    .room-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .room-summary > div {
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+      box-shadow: 0 5px 16px rgba(32, 55, 60, 0.05);
+    }
+    .room-summary span,
+    .room-summary strong {
+      display: block;
+    }
+    .room-summary span {
+      color: #71817e;
+      font-size: 11px;
+    }
+    .room-summary strong {
+      margin-top: 5px;
+      color: #183331;
+      font-size: 22px;
+    }
     .timeline-toolbar {
       display: flex;
       justify-content: space-between;
@@ -295,6 +320,9 @@
       font-size: 11px;
     }
     @media (max-width: 700px) {
+      .room-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
       .timeline-toolbar {
         align-items: stretch;
         flex-direction: column;
@@ -313,6 +341,24 @@
     }
   </style>
 <!-- Thanh công cụ: chọn ngày bắt đầu và chuyển sang tuần trước/sau. -->
+  <div class="room-summary">
+    <div>
+      <span>Tổng số phòng</span>
+      <strong>{{ total_rooms }}</strong>
+    </div>
+    <div>
+      <span>Đang trống</span>
+      <strong>{{ total_available }}</strong>
+    </div>
+    <div>
+      <span>Đang đặt</span>
+      <strong>{{ total_booked }}</strong>
+    </div>
+    <div>
+      <span>Đang sửa chữa</span>
+      <strong>{{ total_maintenance }}</strong>
+    </div>
+  </div>
   <div class="timeline-toolbar">
     <div>
       <p class="eyebrow">ROOM PLAN / {{ window_start|date:"d/m/Y" }}</p>
@@ -389,27 +435,6 @@
         {% empty %}
           <div class="timeline-footer">Chưa có phòng để hiển thị.</div>
         {% endfor %}
-      </div>
-    </div>
-    <div class="room-summary">
-      <div>
-        <span>Tổng số phòng</span>
-        <strong>{{ total_rooms }}</strong>
-      </div>
-
-      <div>
-        <span>Đang trống</span>
-        <strong>{{ total_available }}</strong>
-      </div>
-
-      <div>
-        <span>Đang đặt</span>
-        <strong>{{ total_booked }}</strong>
-      </div>
-
-      <div>
-        <span>Đang sửa chữa</span>
-        <strong>{{ total_maintenance }}</strong>
       </div>
     </div>
     <div class="timeline-footer">Ngày trả phòng hiển thị nửa thanh, phản ánh thời gian khách rời phòng lúc 12:00.</div>

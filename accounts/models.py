@@ -360,6 +360,12 @@ class Booking(models.Model):
     refund_amount = models.DecimalField(
         "Số tiền cần hoàn", max_digits=12, decimal_places=0, default=0
     )
+    refund_qr_image = models.ImageField(
+        "Mã QR nhận tiền hoàn",
+        upload_to="refund-qr/",
+        blank=True,
+        null=True,
+    )
     refund_status = models.CharField(
         "Trạng thái hoàn tiền",
         max_length=20,

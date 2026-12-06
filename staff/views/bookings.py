@@ -45,13 +45,11 @@ from ..forms import (
     CustomerUpdateForm,
     RoomListingEditForm,
     RoomListingForm,
-    RefundProofForm,
     WalkInBookingForm,
 )
 from accounts.services import (
     cancel_booking,
     checkout_booking,
-    confirm_refund,
     mark_booking_paid,
 )
 
@@ -63,9 +61,40 @@ from .common import *
 @staff_required
 def staff_bookings(request):
     """View staff bookings, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
-    room_bookings = list(Booking.objects.select_related("customer", "room").all())
+    now = timezone.now()
+    today = timezone.localtime(now).date() if timezone.is_aware(now) else now.date()
+    period = request.GET.get("period", "day")
+    if period not in ("day", "week", "month"):
+        period = "day"
+
+    selected_date = today
+    raw_date = request.GET.get("date")
+    if raw_date:
+        try:
+            selected_date = date.fromisoformat(raw_date)
+        except ValueError:
+            selected_date = today
+
+    if period == "week":
+        range_start = selected_date - timedelta(days=selected_date.weekday())
+        range_end = range_start + timedelta(days=6)
+    elif period == "month":
+        range_start = selected_date.replace(day=1)
+        if range_start.month == 12:
+            next_month = range_start.replace(year=range_start.year + 1, month=1)
+        else:
+            next_month = range_start.replace(month=range_start.month + 1)
+        range_end = next_month - timedelta(days=1)
+    else:
+        range_start = selected_date
+        range_end = selected_date
+
+    date_filter = {"created_at__date__range": (range_start, range_end)}
+    room_bookings = list(
+        Booking.objects.select_related("customer", "room").filter(**date_filter)
+    )
     villa_bookings = list(
-        VillaBooking.objects.select_related("customer", "villa").all()
+        VillaBooking.objects.select_related("customer", "villa").filter(**date_filter)
     )
     for booking in room_bookings:
         booking.is_villa = False
@@ -109,6 +138,10 @@ def staff_bookings(request):
             "bookings": bookings,
             "active_status": status,
             "query": query,
+            "period": period,
+            "selected_date": selected_date,
+            "range_start": range_start,
+            "range_end": range_end,
             "room_schedule": schedule_by_type.values(),
         },
     )
@@ -800,58 +833,6 @@ def staff_payment_action(request, booking_id, action):
         )
         messages.warning(request, f"Đã từ chối thanh toán đơn {booking.booking_code}.")
     return redirect("staff-booking-detail", booking_id=booking.pk)
-
-
-@staff_required
-def staff_refund_action(request, booking_id):
-    if request.method != "POST":
-        return redirect("staff-booking-detail", booking_id=booking_id)
-    try:
-        confirm_refund(booking_id, _get_current_staff(request))
-    except ValueError as exc:
-        messages.error(request, str(exc))
-    else:
-        messages.success(request, "Đã xác nhận hoàn tiền cho booking.")
-    return redirect("staff-booking-detail", booking_id=booking_id)
-
-
-@staff_required
-def staff_refund_qr(request, booking_id):
-    booking = get_object_or_404(Booking, pk=booking_id)
-    scan_url = _public_absolute_url(
-        request,
-        reverse("staff-refund-qr-scan", kwargs={"token": booking.qr_token})
-    )
-    image = _branded_qr_png(
-        scan_url, color="#a63d35", label="LUMINA", subtitle="HOÀN TIỀN"
-    )
-    output = BytesIO()
-    image.save(output, format="PNG")
-    return HttpResponse(output.getvalue(), content_type="image/png")
-
-
-def staff_refund_qr_scan(request, token):
-    booking = get_object_or_404(Booking, qr_token=token)
-    form = RefundProofForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and form.is_valid():
-        try:
-            confirm_refund(
-                booking.pk,
-                _get_current_staff(request),
-                form.cleaned_data["refund_proof"],
-            )
-        except ValueError as exc:
-            form.add_error(None, str(exc))
-        else:
-            messages.success(
-                request, "Đã tải chứng từ và tự động xác nhận hoàn tiền."
-            )
-            return redirect("staff-booking-detail", booking_id=booking.pk)
-    return render(
-        request,
-        "accounts/ket_qua_hoan_tien.html",
-        {"booking": booking, "form": form},
-    )
 
 
 @staff_required

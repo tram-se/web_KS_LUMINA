@@ -575,14 +575,14 @@ Chi tiết đơn {{ booking.booking_code }}
         <p>Hủy lúc: {{ booking.cancelled_at|date:"d/m/Y H:i" }} · Người thực hiện: {{ booking.cancelled_by.full_name|default:"Không rõ" }}</p>
         <p>Đã thanh toán: {{ booking.paid_amount|floatformat:0 }} VNĐ · Hoàn {{ booking.refund_rate }}%: <strong>{{ booking.refund_amount|floatformat:0 }} VNĐ</strong></p>
         <p>Trạng thái: {{ booking.get_refund_status_display }}</p>
+        {% if booking.refund_qr_image %}
+          <p>Mã QR nhận tiền khách cung cấp:</p>
+          <a href="{{ booking.refund_qr_image.url }}" target="_blank" rel="noopener noreferrer">
+            <img src="{{ booking.refund_qr_image.url }}" alt="Mã QR nhận tiền hoàn {{ booking.booking_code }}" style="display:block;width:min(100%,240px);max-height:240px;object-fit:contain">
+          </a>
+        {% endif %}
         {% if booking.refund_status == 'PENDING' %}
-          <p>Vui lòng tải chứng từ hoàn tiền để lưu hồ sơ thanh toán.</p>
-          <form method="post" action="{% url 'staff-refund-action' booking.pk %}">
-            {% csrf_token %}
-            <button class="button primary full" type="submit">
-              Xác nhận hoàn tiền
-            </button>
-          </form>
+          <p>Chờ Admin chuyển khoản và tải bill hoàn tiền. Nhân viên không thể xác nhận trạng thái này.</p>
         {% elif booking.refund_status == 'REFUNDED' %}
           <p>Hoàn lúc: {{ booking.refunded_at|date:"d/m/Y H:i" }} · {{ booking.refunded_by.full_name|default:"Không rõ" }}</p>
           {% if booking.refund_proof %}

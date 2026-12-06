@@ -289,6 +289,42 @@ Chi tiết {{ booking.booking_code }}
     padding-bottom: 16px;
 }
 
+.refund-details {
+    margin-top: 20px;
+    padding: 22px;
+    border: 1px solid #d5e8df;
+    border-radius: 14px;
+    background: #f5faf7;
+}
+
+.refund-details h3 {
+    margin: 0 0 12px;
+    color: var(--booking-ink);
+    font: normal 20px Georgia, serif;
+}
+
+.refund-details p {
+    margin: 7px 0;
+    color: var(--booking-muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.refund-details strong {
+    color: var(--booking-teal-dark);
+}
+
+.refund-proof {
+    display: block;
+    width: min(100%, 360px);
+    max-height: 480px;
+    margin-top: 12px;
+    border: 1px solid var(--booking-line);
+    border-radius: 10px;
+    object-fit: contain;
+    object-position: left center;
+}
+
 .booking-total-price {
     color: var(--booking-teal) !important;
     font-size: 19px !important;
@@ -879,10 +915,6 @@ Chi tiết {{ booking.booking_code }}
 
           {% if booking.status == 'CANCELLED' %}
             <div>
-              <small>Hoàn tiền</small>
-              <b>{{ booking.refund_amount|vnd }} ({{ booking.get_refund_status_display }})</b>
-            </div>
-            <div>
               <small>Thời điểm hủy</small>
               <b>{{ booking.cancelled_at|date:"d/m/Y H:i" }}</b>
             </div>
@@ -891,6 +923,25 @@ Chi tiết {{ booking.booking_code }}
         </div>
 
       </div>
+
+      {% if booking.status == 'CANCELLED' %}
+        <div class="refund-details">
+          <h3>Thông tin hoàn tiền</h3>
+          <p>Số tiền hoàn: <strong>{{ booking.refund_amount|vnd }}</strong></p>
+          <p>Trạng thái: <strong>{{ booking.get_refund_status_display }}</strong></p>
+          {% if booking.refund_status == 'REFUNDED' %}
+            <p>Đã chuyển khoản lúc {{ booking.refunded_at|date:"d/m/Y H:i" }}{% if booking.refunded_by %} bởi {{ booking.refunded_by.full_name|default:booking.refunded_by.username }}{% endif %}.</p>
+            {% if booking.refund_proof %}
+              <p>Ảnh chứng từ hoàn tiền (nhấn vào ảnh để xem bản đầy đủ):</p>
+              <a href="{{ booking.refund_proof.url }}" target="_blank" rel="noopener noreferrer">
+                <img class="refund-proof" src="{{ booking.refund_proof.url }}" alt="Chứng từ hoàn {{ booking.refund_amount|vnd }} cho booking {{ booking.booking_code }}">
+              </a>
+            {% endif %}
+          {% elif booking.refund_status == 'PENDING' %}
+            <p>Admin đang xử lý chuyển khoản hoàn tiền. Thông tin chứng từ sẽ hiển thị tại đây sau khi hoàn tất.</p>
+          {% endif %}
+        </div>
+      {% endif %}
 
     </section>
 
@@ -1037,7 +1088,7 @@ Chi tiết {{ booking.booking_code }}
   </div>
 
   {% if cancellation %}
-    <div class="cancel-modal" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
+    <div class="cancel-modal{% if refund_qr_form.errors %} open{% endif %}" id="cancelModal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle">
       <div class="cancel-dialog">
         <h2 id="cancelTitle">Xác nhận hủy đặt phòng</h2>
         <p>Vui lòng kiểm tra chính sách hoàn tiền trước khi xác nhận.</p>
@@ -1050,16 +1101,39 @@ Chi tiết {{ booking.booking_code }}
           <div><small>Số tiền không hoàn</small><b>{{ cancellation.non_refund_amount|vnd }}</b></div>
         </div>
         <p class="cancel-refund">Được hoàn: <strong>{{ cancellation.refund_amount|vnd }}</strong></p>
-        <form method="post" action="{% url 'customer-cancel-booking' booking.pk %}">
+        <form method="post" enctype="multipart/form-data" action="{% url 'customer-cancel-booking' booking.pk %}">
           {% csrf_token %}
           <label for="cancelReason">Lý do hủy phòng (không bắt buộc)</label>
           <textarea id="cancelReason" name="reason" rows="3" maxlength="2000"></textarea>
+          {% if cancellation.refund_amount > 0 %}
+            <label for="{{ refund_qr_form.refund_qr_image.id_for_label }}">Mã QR nhận tiền hoàn</label>
+            <p class="customer-subtitle">
+              Booking đã thanh toán và có khoản tiền được hoàn. Vui lòng tải mã QR để Admin chuyển khoản.
+            </p>
+            {{ refund_qr_form.refund_qr_image.errors }}
+            {{ refund_qr_form.refund_qr_image }}
+          {% elif booking.payment_status != 'PAID' %}
+            <p class="customer-subtitle">Booking chưa thanh toán nên không cần gửi mã QR nhận tiền hoàn.</p>
+          {% endif %}
           <div class="cancel-actions">
             <button class="customer-button cancel-button" type="submit">Xác nhận hủy phòng</button>
             <button class="customer-button secondary" type="button" onclick="document.getElementById('cancelModal').classList.remove('open')">Quay lại</button>
           </div>
         </form>
       </div>
+    </div>
+  {% endif %}
+
+  {% if booking.status == 'CANCELLED' and booking.refund_status == 'PENDING' and not booking.refund_qr_image %}
+    <div class="cancel-dialog" style="position:static;display:block;margin-top:24px">
+      <h2>Gửi mã QR nhận tiền hoàn</h2>
+      <p>Admin sẽ chuyển khoản và tải bill hoàn tiền. Nhân viên có thể xem mã QR để hỗ trợ xử lý.</p>
+      <form method="post" enctype="multipart/form-data" action="{% url 'customer-cancel-booking' booking.pk %}">
+        {% csrf_token %}
+        {{ refund_qr_form.refund_qr_image.errors }}
+        {{ refund_qr_form.refund_qr_image }}
+        <button class="customer-button" type="submit" style="margin-top:12px">Gửi mã QR</button>
+      </form>
     </div>
   {% endif %}
 

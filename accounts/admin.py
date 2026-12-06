@@ -1,5 +1,6 @@
 from datetime import date
 
+from django import forms
 from django.contrib import admin
 from django.contrib import messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
@@ -11,6 +12,7 @@ from django.utils.html import format_html
 
 from admin_panel.models import ActivityLog, Room
 
+from .services import confirm_refund
 from .models import (
     Booking,
     ConsultationRequest,
@@ -308,10 +310,62 @@ class UserAdmin(BaseUserAdmin):
 # QUẢN LÝ BOOKING
 # ============================================================
 
+class BookingAdminForm(forms.ModelForm):
+    refund_status = forms.ChoiceField(
+        choices=Booking.RefundStatus.choices,
+        help_text="Admin chỉ chọn “Đã hoàn tiền” sau khi đã chuyển khoản và tải bill.",
+    )
+
+    class Meta:
+        model = Booking
+        fields = "__all__"
+
+    def clean(self):
+        cleaned_data = super().clean()
+        refund_status = cleaned_data.get("refund_status")
+        proof = cleaned_data.get("refund_proof")
+        if proof and proof.size > 10 * 1024 * 1024:
+            self.add_error("refund_proof", "Bill hoàn tiền không được vượt quá 10MB.")
+
+        if (
+            refund_status == Booking.RefundStatus.REFUNDED
+            and self.instance.refund_status != Booking.RefundStatus.REFUNDED
+        ):
+            if (
+                cleaned_data.get("status", self.instance.status)
+                != Booking.Status.CANCELLED
+                or not cleaned_data.get("refund_amount", self.instance.refund_amount)
+            ):
+                self.add_error(
+                    "refund_status",
+                    "Chỉ booking đã hủy có khoản hoàn tiền mới được xác nhận.",
+                )
+            if self.instance.refund_status != Booking.RefundStatus.PENDING:
+                self.add_error(
+                    "refund_status",
+                    "Chỉ yêu cầu đang chờ hoàn tiền mới được xác nhận.",
+                )
+            if not proof:
+                self.add_error(
+                    "refund_proof",
+                    "Admin cần tải bill chuyển khoản trước khi chọn đã hoàn tiền.",
+                )
+        elif (
+            self.instance.refund_status == Booking.RefundStatus.REFUNDED
+            and not proof
+        ):
+            self.add_error(
+                "refund_proof",
+                "Không thể xóa bill của khoản hoàn tiền đã xác nhận.",
+            )
+        return cleaned_data
+
+
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
 
     """Lớp BookingAdmin, dùng để cấu hình và xử lý nghiệp vụ liên quan."""
+    form = BookingAdminForm
     change_list_template = (
         "admin/accounts/booking/danh_sach_thay_doi.html"
     )
@@ -335,12 +389,15 @@ class BookingAdmin(admin.ModelAdmin):
         "refund_amount",
         "cancelled_at",
         "payment_proof_link",
+        "refund_qr_link",
+        "refund_proof_link",
         "quick_edit",
     )
 
     list_filter = (
         "status",
         "payment_status",
+        "refund_status",
         "room_type",
         "check_in",
     )
@@ -421,6 +478,40 @@ class BookingAdmin(admin.ModelAdmin):
             '<a href="{}" target="_blank" rel="noopener noreferrer">Xem bill</a>',
             obj.payment_proof.url,
         )
+
+    @admin.display(description="QR nhận tiền")
+    def refund_qr_link(self, obj):
+        if not obj.refund_qr_image:
+            return "Chưa có"
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener noreferrer">Xem mã QR</a>',
+            obj.refund_qr_image.url,
+        )
+
+    @admin.display(description="Bill hoàn tiền")
+    def refund_proof_link(self, obj):
+        if not obj.refund_proof:
+            return "Chưa có"
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener noreferrer">Xem bill</a>',
+            obj.refund_proof.url,
+        )
+
+    def save_model(self, request, obj, form, change):
+        previous = self.get_object(request, str(obj.pk)) if change else None
+        confirming_refund = (
+            previous is not None
+            and previous.refund_status != Booking.RefundStatus.REFUNDED
+            and obj.refund_status == Booking.RefundStatus.REFUNDED
+        )
+        if confirming_refund:
+            proof = obj.refund_proof
+            obj.refund_status = previous.refund_status
+            super().save_model(request, obj, form, change)
+            confirm_refund(obj.pk, request.user, proof)
+            obj.refresh_from_db()
+            return
+        super().save_model(request, obj, form, change)
 
     # ==================================================
     # NÚT MỞ ĐƠN

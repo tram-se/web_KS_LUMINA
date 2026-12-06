@@ -520,6 +520,26 @@ class PaymentProofForm(forms.Form):
         return proof
 
 
+class RefundQrForm(forms.Form):
+    refund_qr_image = forms.ImageField(
+        label="Ảnh mã QR nhận tiền hoàn",
+        required=False,
+        widget=forms.ClearableFileInput(
+            attrs={"accept": "image/*", "capture": "environment"}
+        ),
+    )
+
+    def __init__(self, *args, required=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["refund_qr_image"].required = required
+
+    def clean_refund_qr_image(self):
+        image = self.cleaned_data.get("refund_qr_image")
+        if image and image.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Ảnh mã QR không được vượt quá 10MB.")
+        return image
+
+
 @lru_cache(maxsize=1)
 def _payment_ocr_engine():
     return RapidOCR()
@@ -532,6 +552,17 @@ def _read_payment_proof_text(proof):
     )
     if image is None:
         raise ValueError("Payment proof could not be decoded as an image.")
+
+    max_dimension = 1280
+    height, width = image.shape[:2]
+    largest_dimension = max(height, width)
+    if largest_dimension > max_dimension:
+        scale = max_dimension / largest_dimension
+        image = cv2.resize(
+            image,
+            (round(width * scale), round(height * scale)),
+            interpolation=cv2.INTER_AREA,
+        )
 
     result = _payment_ocr_engine()(image)
     if result is None or not result.txts:

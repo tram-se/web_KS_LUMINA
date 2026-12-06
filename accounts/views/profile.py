@@ -63,6 +63,12 @@ def customer_notifications(request):
     """View customer notifications, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
     recipient = request.customer_user
 
+    if request.method == "GET":
+        Notification.objects.filter(
+            recipient=recipient,
+            is_read=False,
+        ).update(is_read=True)
+
     notifications = Notification.objects.filter(
         recipient=recipient
     ).order_by("-created_at")

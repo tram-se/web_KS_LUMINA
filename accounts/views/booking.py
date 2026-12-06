@@ -34,6 +34,7 @@ from ..forms import (
     CustomerProfileForm,
     CustomerRegistrationForm,
     PaymentProofForm,
+    RefundQrForm,
     RoomSearchForm,
 )
 from ..models import (
@@ -62,20 +63,22 @@ from ..services import (
 from .common import *
 from .common import _booking_confirmation_pdf
 
-@customer_required
-def customer_booking_detail(request, booking_id):
-    """View customer booking detail, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
-    booking = get_object_or_404(
-        Booking.objects.select_related("customer", "room").prefetch_related("guests", "room_assignments__room"),
-        pk=booking_id,
-        customer=request.customer_user,
-    )
+def _customer_booking_detail_context(booking, refund_qr_form=None):
     nights = (booking.check_out - booking.check_in).days
     cancellation = (
         cancellation_summary(booking)
         if booking.status in (Booking.Status.PENDING, Booking.Status.CONFIRMED)
         else None
     )
+    needs_refund_qr = (
+        cancellation is not None and cancellation["refund_amount"] > 0
+    ) or (
+        booking.status == Booking.Status.CANCELLED
+        and booking.refund_status == Booking.RefundStatus.PENDING
+        and not booking.refund_qr_image
+    )
+    if refund_qr_form is None:
+        refund_qr_form = RefundQrForm(required=needs_refund_qr)
     if cancellation:
         total_seconds = max(0, int(cancellation["remaining"].total_seconds()))
         days, remainder = divmod(total_seconds, 86400)
@@ -92,15 +95,27 @@ def customer_booking_detail(request, booking_id):
         if booking.room
         else None
     )
+    return {
+        "booking": booking,
+        "nights": nights,
+        "review_room_type_id": review_room_type_id,
+        "cancellation": cancellation,
+        "refund_qr_form": refund_qr_form,
+    }
+
+
+@customer_required
+def customer_booking_detail(request, booking_id):
+    """View customer booking detail, tiếp nhận request, xử lý dữ liệu và trả response cho giao diện."""
+    booking = get_object_or_404(
+        Booking.objects.select_related("customer", "room").prefetch_related("guests", "room_assignments__room"),
+        pk=booking_id,
+        customer=request.customer_user,
+    )
     return render(
         request,
         "accounts/chi_tiet_dat_phong.html",
-        {
-            "booking": booking,
-            "nights": nights,
-            "review_room_type_id": review_room_type_id,
-            "cancellation": cancellation,
-        },
+        _customer_booking_detail_context(booking),
     )
 
 
@@ -296,11 +311,41 @@ def customer_cancel_booking(request, booking_id):
     booking = get_object_or_404(
         Booking, pk=booking_id, customer=request.customer_user
     )
+    if (
+        booking.status == Booking.Status.CANCELLED
+        and booking.refund_status == Booking.RefundStatus.PENDING
+        and not booking.refund_qr_image
+    ):
+        refund_qr_form = RefundQrForm(request.POST, request.FILES, required=True)
+        if refund_qr_form.is_valid():
+            booking.refund_qr_image = refund_qr_form.cleaned_data["refund_qr_image"]
+            booking.save(update_fields=("refund_qr_image", "updated_at"))
+            messages.success(request, "Đã gửi mã QR nhận tiền cho Admin xử lý.")
+            return redirect("customer-booking-detail", booking_id=booking.pk)
+        return render(
+            request,
+            "accounts/chi_tiet_dat_phong.html",
+            _customer_booking_detail_context(booking, refund_qr_form),
+        )
+
+    summary = cancellation_summary(booking)
+    refund_qr_form = RefundQrForm(
+        request.POST,
+        request.FILES,
+        required=summary["refund_amount"] > 0,
+    )
+    if not refund_qr_form.is_valid():
+        return render(
+            request,
+            "accounts/chi_tiet_dat_phong.html",
+            _customer_booking_detail_context(booking, refund_qr_form),
+        )
     try:
         cancel_booking(
             booking.pk,
             request.customer_user,
             request.POST.get("reason", "")[:2000],
+            refund_qr_form.cleaned_data.get("refund_qr_image"),
         )
     except ValueError as exc:
         messages.error(request, str(exc))

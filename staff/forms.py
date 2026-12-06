@@ -402,25 +402,6 @@ class WalkInBookingForm(forms.Form):
         return cleaned_data
 
 
-class RefundProofForm(forms.Form):
-    refund_proof = forms.FileField(
-        label="Ảnh chứng từ chuyển khoản hoàn tiền",
-        widget=forms.ClearableFileInput(attrs={"accept": "image/*", "capture": "environment"}),
-    )
-
-    def clean_refund_proof(self):
-        proof = self.cleaned_data["refund_proof"]
-        if proof.size > 10 * 1024 * 1024:
-            raise forms.ValidationError("Ảnh chứng từ không được vượt quá 10MB.")
-        try:
-            with Image.open(proof) as image:
-                image.verify()
-        except (UnidentifiedImageError, OSError, ValueError):
-            raise forms.ValidationError("Chứng từ phải là một file ảnh hợp lệ.")
-        proof.seek(0)
-        return proof
-
-
 class CustomerUpdateForm(forms.ModelForm):
     class Meta:
         model = User

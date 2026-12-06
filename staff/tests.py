@@ -1,7 +1,7 @@
 import json
 import tempfile
 from io import BytesIO
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -142,6 +142,84 @@ class StaffWalkInBookingTests(TestCase):
         self.assertIsNotNone(booking.actual_check_in_at)
         self.room.refresh_from_db()
         self.assertEqual(self.room.status, Room.Status.OCCUPIED)
+
+    def create_booking_for_date(self, booking_code, created_on):
+        booking = Booking.objects.create(
+            customer=self.staff,
+            booking_code=booking_code,
+            room_type=self.room_type.name,
+            check_in=created_on,
+            check_out=created_on + timedelta(days=1),
+            room=self.room,
+        )
+        Booking.objects.filter(pk=booking.pk).update(
+            created_at=datetime.combine(created_on, time(12, 0))
+        )
+        return booking
+
+    def test_booking_list_defaults_to_bookings_created_today(self):
+        today = date.today()
+        today_booking = self.create_booking_for_date("BK-TODAY", today)
+        yesterday_booking = self.create_booking_for_date(
+            "BK-YESTERDAY", today - timedelta(days=1)
+        )
+
+        response = self.client.get(reverse("staff-bookings"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["bookings"]),
+            [today_booking],
+        )
+        self.assertNotIn(
+            yesterday_booking,
+            response.context["bookings"],
+        )
+
+    def test_booking_list_can_filter_a_week_or_month(self):
+        today = date.today()
+        week_start = today - timedelta(days=today.weekday())
+        this_week_booking = self.create_booking_for_date(
+            "BK-THIS-WEEK", today
+        )
+        last_week_booking = self.create_booking_for_date(
+            "BK-LAST-WEEK", week_start - timedelta(days=1)
+        )
+
+        week_response = self.client.get(
+            reverse("staff-bookings"),
+            {"period": "week", "date": today.isoformat()},
+        )
+        self.assertEqual(
+            list(week_response.context["bookings"]),
+            [this_week_booking],
+        )
+        self.assertNotIn(
+            last_week_booking,
+            week_response.context["bookings"],
+        )
+
+        month_start = today.replace(day=1)
+        previous_month_day = month_start - timedelta(days=1)
+        this_month_booking = self.create_booking_for_date(
+            "BK-THIS-MONTH", month_start
+        )
+        previous_month_booking = self.create_booking_for_date(
+            "BK-PREVIOUS-MONTH", previous_month_day
+        )
+        month_response = self.client.get(
+            reverse("staff-bookings"),
+            {"period": "month", "date": today.isoformat()},
+        )
+
+        self.assertEqual(
+            {booking.pk for booking in month_response.context["bookings"]},
+            {this_week_booking.pk, this_month_booking.pk},
+        )
+        self.assertNotIn(
+            previous_month_booking,
+            month_response.context["bookings"],
+        )
 
     def test_scanning_future_walkin_payment_qr_leaves_checkin_for_staff(self):
         check_in = date.today() + timedelta(days=2)

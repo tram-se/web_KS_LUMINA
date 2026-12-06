@@ -6,7 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory, SimpleTestCase
 from PIL import Image
 
-from accounts.forms import PaymentProofForm
+from accounts.forms import PaymentProofForm, _read_payment_proof_text
 from accounts.views.booking import booking_payment
 
 
@@ -59,6 +59,28 @@ class PaymentProofFormTests(SimpleTestCase):
 
         self.assertFalse(form.is_valid())
         self.assertIn("Không đọc được mã", form.errors["payment_proof"][0])
+
+    @patch("accounts.forms._payment_ocr_engine")
+    def test_downscales_large_images_before_ocr(self, ocr_engine):
+        image_buffer = BytesIO()
+        Image.new("RGB", (3024, 4032), "white").save(
+            image_buffer,
+            format="PNG",
+        )
+        proof = SimpleUploadedFile(
+            "receipt.png",
+            image_buffer.getvalue(),
+            content_type="image/png",
+        )
+        ocr_engine.return_value.return_value = SimpleNamespace(
+            txts=["BK-20261206-88C2"]
+        )
+
+        result = _read_payment_proof_text(proof)
+
+        self.assertEqual(result, "BK-20261206-88C2")
+        ocr_image = ocr_engine.return_value.call_args.args[0]
+        self.assertEqual(max(ocr_image.shape[:2]), 1280)
 
     @patch("accounts.views.booking.messages.success")
     @patch("accounts.views.booking.mark_booking_paid")

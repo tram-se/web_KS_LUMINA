@@ -133,6 +133,9 @@ def staff_room_map(request):
 
     # Nhóm phòng theo tầng để template hiển thị thành từng khu vực.
     floor_groups = {}
+    total_available = 0
+    total_booked = 0
+    total_maintenance = 0
 
     # Lấy danh sách phòng cùng loại phòng, sắp xếp theo tầng và số phòng.
     rooms = Room.objects.select_related("room_type").order_by("floor", "number")
@@ -177,6 +180,13 @@ def staff_room_map(request):
         else:
             room.map_status = "available"
 
+        if room.map_status == "available":
+            total_available += 1
+        elif room.map_status == "booked":
+            total_booked += 1
+        else:
+            total_maintenance += 1
+
         if active_filter != "all" and room.map_status != active_filter:
             continue
 
@@ -188,28 +198,6 @@ def staff_room_map(request):
         )
 
         floor_groups.setdefault(room.floor, []).append(room)
-
-    # Tính các số liệu tổng quan sau khi áp dụng bộ lọc.
-    total_available = sum(
-        1
-        for r_list in floor_groups.values()
-        for r in r_list
-        if r.map_status == "available"
-    )
-
-    total_booked = sum(
-        1
-        for r_list in floor_groups.values()
-        for r in r_list
-        if r.map_status == "booked"
-    )
-
-    total_maintenance = sum(
-        1
-        for r_list in floor_groups.values()
-        for r in r_list
-        if r.map_status == "maintenance"
-    )
 
     # Truyền dữ liệu đã xử lý sang template sơ đồ phòng.
     return render(
@@ -228,7 +216,7 @@ def staff_room_map(request):
             ),
             "active_filter": active_filter,
             "floor_groups": floor_groups.items(),
-            "total_rooms": (total_available + total_booked + total_maintenance),
+            "total_rooms": len(rooms),
             "total_available": total_available,
             "total_booked": total_booked,
             "total_maintenance": total_maintenance,
